@@ -31,7 +31,7 @@ for (let level = 1; level <= 1000; level += 1) {
     let previousDirection = null;
     for (let i = 0; i < arrow.cells.length; i += 1) {
       const cell = arrow.cells[i];
-      assert.ok(cell.r >= 0 && cell.r < puzzle.size && cell.c >= 0 && cell.c < puzzle.size,
+      assert.ok(cell.r >= 0 && cell.r < puzzle.height && cell.c >= 0 && cell.c < puzzle.width,
         `level ${level}: cell outside board`);
       const key = `${cell.r}:${cell.c}`;
       assert.ok(!occupied.has(key), `level ${level}: overlapping arrow cells`);
