@@ -19,8 +19,9 @@ let totalArrows = 0;
 let levelsWithBlockedMoves = 0;
 for (let level = 1; level <= 1000; level += 1) {
   const puzzle = createPuzzle(level);
-  assert.equal(puzzle.width, 42, `level ${level}: expected 42 columns`);
-  assert.equal(puzzle.height, 48, `level ${level}: expected 48 rows`);
+  const rotated = (level - 1) % 2 === 1;
+  assert.equal(puzzle.width, rotated ? 48 : 42, `level ${level}: incorrect transformed width`);
+  assert.equal(puzzle.height, rotated ? 42 : 48, `level ${level}: incorrect transformed height`);
   assert.equal(puzzle.arrows.length, 48, `level ${level}: expected 48 individual arrows`);
   assert.ok(isPuzzleSolvable(puzzle), `level ${level}: solver found deadlock`);
 
