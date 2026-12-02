@@ -31,7 +31,7 @@ function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; 
     role="button"
     tabIndex={0}
     aria-label={"Arrow " + (arrow.id + 1) + " pointing " + arrow.direction}
-    onPointerDown={(event) => { if (event.pointerType === "touch") event.preventDefault(); onClick(); }}
+    onClick={onClick}
     onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onClick(); } }}
     style={{ cursor: "pointer", pointerEvents: exiting ? "none" : "auto", transform: exiting ? exitTransform : "translate(0px, 0px)", opacity: exiting ? 0 : 1, transition: exiting ? "transform 620ms cubic-bezier(.18,.72,.18,1), opacity 540ms ease-out" : "none" }}
   >
@@ -220,7 +220,9 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     } else if(pts.length===1 && g?.mode==="pan"){
       const rect=event.currentTarget.getBoundingClientRect();
       const maxX=(zoom-1)*rect.width*.46, maxY=(zoom-1)*rect.height*.46;
-      setPan({x:Math.max(-maxX,Math.min(maxX,g.panX+event.clientX-g.startX)),y:Math.max(-maxY,Math.min(maxY,g.panY+event.clientY-g.startY))});
+      const nextX=Math.max(-maxX,Math.min(maxX,pan.x+event.clientX-g.startX));
+      const nextY=Math.max(-maxY,Math.min(maxY,pan.y+event.clientY-g.startY));
+      setPan({x:nextX,y:nextY});
       g.startX=event.clientX;g.startY=event.clientY;
     }
   };
