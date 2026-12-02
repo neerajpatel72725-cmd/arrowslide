@@ -30,9 +30,10 @@ function makeArrow(id: number, level: number): Arrow {
   const leftToRight = ((id + level) % 2) === 0;
   const row = id * BAND_HEIGHT;
   const startColumn = leftToRight ? 0 : BOARD_WIDTH - 1;
-  const endColumn = leftToRight ? BOARD_WIDTH - 1 : 0;
-  const laneRows = [0, 1 + (seed % 2), 3];
-  const route: Cell[] = [{ r: row + laneRows[0], c: startColumn }];
+  const farColumn = leftToRight ? BOARD_WIDTH - 1 : 0;
+  const middleColumn = leftToRight ? 4 + (seed % 8) : BOARD_WIDTH - 5 - (seed % 8);
+  const endColumn = leftToRight ? 17 + (seed % 9) : 12 - (seed % 9);
+  const route: Cell[] = [{ r: row + 3, c: startColumn }];
   const appendTo = (target: Cell) => {
     let current = route[route.length - 1];
     while (current.r !== target.r || current.c !== target.c) {
@@ -43,14 +44,14 @@ function makeArrow(id: number, level: number): Arrow {
       current = next;
     }
   };
-  const turnColumns = leftToRight
-    ? [BOARD_WIDTH - 1, 2 + (seed % 4), BOARD_WIDTH - 1]
-    : [0, BOARD_WIDTH - 3 - (seed % 4), 0];
-  appendTo({ r: row + laneRows[0], c: turnColumns[0] });
-  appendTo({ r: row + laneRows[1], c: turnColumns[0] });
-  appendTo({ r: row + laneRows[1], c: turnColumns[1] });
-  appendTo({ r: row + laneRows[2], c: turnColumns[1] });
-  appendTo({ r: row + laneRows[2], c: endColumn });
+  // Three long horizontal runs connected by tight 90-degree bends.
+  // The final stem points UP through earlier lanes, creating real blockers.
+  appendTo({ r: row + 3, c: farColumn });
+  appendTo({ r: row + 2, c: farColumn });
+  appendTo({ r: row + 2, c: middleColumn });
+  appendTo({ r: row + 1, c: middleColumn });
+  appendTo({ r: row + 1, c: endColumn });
+  appendTo({ r: row, c: endColumn });
   const last = route[route.length - 1];
   const previous = route[route.length - 2];
   return { id, cells: route, direction: directionOf(previous, last), color: GLASS };
