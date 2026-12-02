@@ -12,6 +12,7 @@ const STATS_KEY = "arrowslide-stats-v1";
 const GAME_KEY = "arrowslide-progress-v1";
 const DEFAULT_PREFS: Preferences = { sounds: true, vibration: true, autoLock: false };
 const cellKey = (r:number,c:number) => r + ":" + c;
+const localDayKey = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 
 function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; blocked: boolean; onClick: () => void; exiting: boolean }) {
   const points = arrow.cells.map(p => `${(p.c + .5) * 100},${(p.r + .5) * 100}`).join(" ");
@@ -49,6 +50,7 @@ export default function HomePage() {
   const [gameActive,setGameActive] = useState(false);
   const [isDailyGame,setIsDailyGame] = useState(false);
   const audioRef = useRef<AudioContext|null>(null);
+  const moveLockRef = useRef(false);
   const puzzle = useMemo(() => createPuzzle(level),[level]);
   const arrows = puzzle.arrows.filter(a => remaining.includes(a.id));
   const busy = blockedId !== null || exitingId !== null;
@@ -63,7 +65,7 @@ export default function HomePage() {
       if(p) setPrefs({...DEFAULT_PREFS,...JSON.parse(p) as Partial<Preferences>});
       if(s) { const v=JSON.parse(s) as {cleared?:number}; setCleared(v.cleared??0); }
       if(g) { const v=JSON.parse(g) as {level?:number;lives?:number}; setLevel(Math.max(1,v.level??1)); setLives(Math.max(0,Math.min(3,v.lives??3))); }
-      const daily = localStorage.getItem("arrowslide-daily-"+new Date().toISOString().slice(0,10));
+      const daily = localStorage.getItem("arrowslide-daily-"+localDayKey());
       setDailyDone(daily==="done");
     } catch { /* Ignore malformed local browser storage and use defaults. */ }
   },[]);
@@ -100,23 +102,24 @@ export default function HomePage() {
     } catch { /* Audio is a progressive enhancement. */ }
   },[prefs.sounds]);
 
-  const restart = () => { setGameActive(true); setRemaining(createPuzzle(level).arrows.map(a=>a.id)); setBlockedId(null); setExitingId(null); setLives(3); setHints(3); setModal(null); setHintId(null); };
-  const startLevel = (next:number) => { setGameActive(true); setLevel(next); setRemaining(createPuzzle(next).arrows.map(a=>a.id)); setLives(3); setHints(3); setBlockedId(null); setExitingId(null); setModal(null); setFeedback(""); setTab("main"); };
-  const begin = (daily=false) => { setGameActive(true); setIsDailyGame(daily); setTab("main"); if(daily) { setLevel(1+(new Date().getDate()%4)); } setRemaining(createPuzzle(daily ? 1+(new Date().getDate()%4) : level).arrows.map(a=>a.id)); setLives(3); setHints(3); setModal(null); };
+  const restart = () => { moveLockRef.current=false; setGameActive(true); setIsDailyGame(false); setRemaining(createPuzzle(level).arrows.map(a=>a.id)); setBlockedId(null); setExitingId(null); setLives(3); setHints(3); setModal(null); setHintId(null); };
+  const startLevel = (next:number) => { moveLockRef.current=false; setIsDailyGame(false); setGameActive(true); setLevel(next); setRemaining(createPuzzle(next).arrows.map(a=>a.id)); setLives(3); setHints(3); setBlockedId(null); setExitingId(null); setModal(null); setFeedback(""); setTab("main"); };
+  const begin = (daily=false) => { moveLockRef.current=false; setGameActive(true); setIsDailyGame(daily); setTab("main"); if(daily) { setLevel(1+(new Date().getDate()%4)); } setRemaining(createPuzzle(daily ? 1+(new Date().getDate()%4) : level).arrows.map(a=>a.id)); setLives(3); setHints(3); setModal(null); };
   const moveArrow = (arrow:PuzzleArrow) => {
-    if(busy || modal || !remaining.includes(arrow.id)) return;
+    if(moveLockRef.current || busy || modal || !remaining.includes(arrow.id)) return;
+    moveLockRef.current=true;
     const others=arrows.filter(a=>a.id!==arrow.id);
     if(!isPathClear(arrow,others,puzzle.size)) {
       setBlockedId(arrow.id); setLives(v=>Math.max(0,v-1)); playTone(false);
       if(prefs.vibration && typeof navigator!=="undefined" && "vibrate" in navigator) navigator.vibrate(120);
       setFeedback("Path blocked — try another arrow");
-      window.setTimeout(()=>{ setBlockedId(null); if(lives<=1) setModal("lives"); },650);
+      window.setTimeout(()=>{ setBlockedId(null); moveLockRef.current=false; if(lives<=1) setModal("lives"); },650);
       return;
     }
     setExitingId(arrow.id); playTone(true); setFeedback("Nice work!");
     window.setTimeout(()=>{
-      setRemaining(v=>v.filter(id=>id!==arrow.id)); setExitingId(null); setHintId(null);
-      if(isDailyGame) { setDailyDone(true); localStorage.setItem("arrowslide-daily-"+new Date().toISOString().slice(0,10),"done"); }
+      setRemaining(v=>v.filter(id=>id!==arrow.id)); setExitingId(null); setHintId(null); moveLockRef.current=false;
+      if(isDailyGame) { setDailyDone(true); localStorage.setItem("arrowslide-daily-"+localDayKey(),"done"); }
       if(remaining.length===1) setCleared(v=>v+1);
     },480);
   };
