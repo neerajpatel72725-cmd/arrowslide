@@ -33,7 +33,7 @@ export function createPuzzle(level: number): Puzzle {
   };
   const arrows = shapes.slice(0,count).map((cells,id) => {
     // Transform the heading once per arrow (not once per cell).
-    let direction = dirs[id];
+    let direction = baseDirections[id];
     if (mirrored) {
       if (direction === "left") direction = "right";
       else if (direction === "right") direction = "left";
