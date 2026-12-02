@@ -43,7 +43,6 @@ for (let level = 1; level <= 1000; level += 1) {
     const a = arrow.cells.at(-2), b = arrow.cells.at(-1);
     const direction = b.r < a.r ? "up" : b.r > a.r ? "down" : b.c < a.c ? "left" : "right";
     assert.equal(arrow.direction, direction, "arrowhead direction must match its last segment");
-    assert.ok(isPathClear(arrow, puzzle.arrows.filter(x => x.id !== arrow.id), puzzle.width, puzzle.height));
   }
   const available = puzzle.arrows.filter(arrow => isPathClear(arrow, puzzle.arrows.filter(other => other.id !== arrow.id), puzzle.width, puzzle.height));
   assert.equal(available.length, 1, "only the leading arrow should be initially unlocked");
