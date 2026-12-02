@@ -190,7 +190,8 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
   const [pan,setPan] = useState({x:0,y:0});
   const gesture = useRef<{distance:number;zoom:number;panX:number;panY:number;startX:number;startY:number;lastX:number;lastY:number;mode:"pinch"|"pan"|"tap"}|null>(null);
   const pointers = useRef(new Map<number,{x:number;y:number}>());
-  const MIN_ZOOM=0.5;\n  const clampZoom=(value:number)=>Math.max(MIN_ZOOM,Math.min(3.2,value));
+  const MIN_ZOOM=0.5;
+  const clampZoom=(value:number)=>Math.max(MIN_ZOOM,Math.min(3.2,value));
   const resetView=()=>{setZoom(0.88);setPan({x:0,y:0});};
   const point=(event:React.PointerEvent<HTMLDivElement>)=>({x:event.clientX,y:event.clientY});
   const onPointerDown=(event:React.PointerEvent<HTMLDivElement>)=>{
