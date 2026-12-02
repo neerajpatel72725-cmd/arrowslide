@@ -186,13 +186,14 @@ function StatCard({icon,label,value}:{icon:React.ReactNode;label:string;value:st
 
 function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives,hints,feedback,onBack,onHint,onOptions}:{level:number;puzzle:{size:number;width:number;height:number};arrows:PuzzleArrow[];blockedId:number|null;exitingId:number|null;hintId:number|null;onArrow:(a:PuzzleArrow)=>void;lives:number;hints:number;feedback:string;onBack:()=>void;onHint:()=>void;onOptions:()=>void}) {
   const allArrows = useMemo(()=>createPuzzle(level).arrows,[level]);
-  const [zoom,setZoom] = useState(0.88);
+  const [zoom,setZoom] = useState(1);
   const [pan,setPan] = useState({x:0,y:0});
   const gesture = useRef<{distance:number;zoom:number;panX:number;panY:number;startX:number;startY:number;lastX:number;lastY:number;mode:"pinch"|"pan"|"tap"}|null>(null);
   const pointers = useRef(new Map<number,{x:number;y:number}>());
-  const MIN_ZOOM=0.5;
+  const FIT_ZOOM=1;
+  const MIN_ZOOM=0.62;
   const clampZoom=(value:number)=>Math.max(MIN_ZOOM,Math.min(3.2,value));
-  const resetView=()=>{setZoom(0.88);setPan({x:0,y:0});};
+  const resetView=()=>{setZoom(FIT_ZOOM);setPan({x:0,y:0});};
   const point=(event:React.PointerEvent<HTMLDivElement>)=>({x:event.clientX,y:event.clientY});
   const onPointerDown=(event:React.PointerEvent<HTMLDivElement>)=>{
     pointers.current.set(event.pointerId,point(event));
@@ -240,9 +241,9 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     event.preventDefault();
     const next=clampZoom(zoom*(event.deltaY<0?1.12:.89));
     setZoom(next);
-    if(next<=0.88) setPan({x:0,y:0});
+    if(next<=FIT_ZOOM) setPan({x:0,y:0});
   };
-  const spacing=14, viewSize=puzzle.width*spacing, viewHeight=puzzle.height*spacing, boardPadding=10;
+  const spacing=14, viewSize=puzzle.width*spacing, viewHeight=puzzle.height*spacing, boardPadding=12;
   const scaleOffsetX=(1-zoom)*viewSize/2, scaleOffsetY=(1-zoom)*viewHeight/2;
   return <section className="game-panel mx-auto flex min-h-[calc(100svh-8px)] max-w-[520px] flex-col rounded-none border-0 bg-[#e1e2e5] px-3 pb-5 pt-2 shadow-none sm:p-4">
     <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center px-1">
@@ -255,7 +256,7 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     </div>
     <div className="mb-2 flex justify-center"><span className="rounded-full bg-[#8b8e95] px-4 py-1.5 text-sm font-bold text-white">◷ &nbsp; 02:53</span><span className="ml-3 self-center text-[11px] font-bold text-[#737987]">HINTS {hints}</span></div>
     <div
-      className="arrow-board-viewport relative mx-auto my-auto w-full max-w-[430px] overflow-hidden rounded-[2px] bg-white"
+      className="arrow-board-viewport relative mx-auto my-auto w-full max-w-[430px] max-h-[min(66svh,650px)] overflow-hidden rounded-[2px] bg-white"
       style={{aspectRatio:puzzle.width+"/"+puzzle.height,touchAction:"none",overscrollBehavior:"contain"}}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel}
       aria-label="Puzzle board. Pinch to zoom and drag to move around."
@@ -268,9 +269,9 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
           {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
         </g>
       </svg>
-      {Math.abs(zoom-0.88)>0.02 && <button onClick={resetView} className="absolute right-2 top-2 rounded-full bg-[#596176]/90 px-3 py-1.5 text-xs font-bold text-white shadow" aria-label="Reset zoom"> {Math.round(zoom*100)}% · Fit all </button>}
+      {Math.abs(zoom-FIT_ZOOM)>0.02 && <button onClick={resetView} className="absolute right-2 top-2 rounded-full bg-[#596176]/90 px-3 py-1.5 text-xs font-bold text-white shadow" aria-label="Reset zoom"> {Math.round(zoom*100)}% · Fit all </button>}
     </div>
-    <div className="mt-2 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-[#707684]">{feedback || (zoom>0.9?"Drag to explore · Pinch out to fit all arrows":"All arrows fit · Pinch to zoom in")}</div>
+    <div className="mt-2 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-[#707684]">{feedback || (zoom>FIT_ZOOM?"Drag to explore · Pinch out to fit all arrows":"All arrows fit · Pinch to zoom in")}</div>
     <div className="mx-auto mt-3 flex w-full max-w-[430px] items-center justify-end">
       <div className="flex items-center gap-3">
         <button onClick={onHint} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use path hint"><span className="text-2xl">⌗</span><sup>{hints}</sup></button>
