@@ -110,7 +110,7 @@ export default function HomePage() {
     if(moveLockRef.current || busy || modal || !remaining.includes(arrow.id)) return;
     moveLockRef.current=true;
     const others=arrows.filter(a=>a.id!==arrow.id);
-    if(!isPathClear(arrow,others,puzzle.size)) {
+    if(!isPathClear(arrow,others,puzzle.width,puzzle.height)) {
       setBlockedId(arrow.id); setLives(v=>Math.max(0,v-1)); playTone(false);
       if(prefs.vibration && typeof navigator!=="undefined" && "vibrate" in navigator) { try { navigator.vibrate([70,35,110]); } catch { /* Haptics are optional. */ } }
       setFeedback("Path blocked — try another arrow");
@@ -130,7 +130,7 @@ export default function HomePage() {
   };
   const useHint = () => {
     if(hints<=0 || busy) return;
-    const answer=arrows.find(a=>isPathClear(a,arrows.filter(x=>x.id!==a.id),puzzle.size));
+    const answer=arrows.find(a=>isPathClear(a,arrows.filter(x=>x.id!==a.id),puzzle.width,puzzle.height));
     if(answer) { setHints(v=>v-1); setHintId(answer.id); setFeedback("Try the glowing arrow"); window.setTimeout(()=>setHintId(null),1800); }
   };
   const toggle = (key:keyof Preferences) => setPrefs(p=>({...p,[key]:!p[key]}));
