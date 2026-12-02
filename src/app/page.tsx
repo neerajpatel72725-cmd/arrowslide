@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUp, Settings, Home, CalendarDays, UserRound, Heart, Lightbulb, Volume2, Vibrate, ShieldCheck, HelpCircle, Info, X, RotateCcw, Trophy, Sparkles, ChevronRight, Moon } from "lucide-react";
+import { ArrowRight, ArrowUp, Settings, Home, CalendarDays, UserRound, Heart, Lightbulb, Volume2, Vibrate, ShieldCheck, HelpCircle, Info, X, RotateCcw, Trophy, Sparkles, ChevronRight, Moon } from "lucide-react";
 import { Arrow as PuzzleArrow, createPuzzle, isPathClear } from "@/lib/game";
 
 type Tab = "main" | "daily" | "me";
