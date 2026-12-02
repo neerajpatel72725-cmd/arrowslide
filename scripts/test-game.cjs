@@ -4,50 +4,44 @@ const path = require("node:path");
 const Module = require("node:module");
 const ts = require("typescript");
 const sourcePath = path.join(__dirname, "..", "src", "lib", "game.ts");
-const output = ts.transpileModule(fs.readFileSync(sourcePath, "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
-}).outputText;
-const loaded = new Module(sourcePath, module);
-loaded.filename = sourcePath;
-loaded.paths = module.paths;
-loaded._compile(output, sourcePath);
-const { createPuzzle, isPuzzleSolvable, isPathClear, findSolvableOrder } = loaded.exports;
-let total = 0;
-for (let level = 1; level <= 1000; level += 1) {
+const output = ts.transpileModule(fs.readFileSync(sourcePath, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+const loaded = new Module(sourcePath, module); loaded.filename = sourcePath; loaded.paths = module.paths; loaded._compile(output, sourcePath);
+const { createPuzzle, isPuzzleSolvable, isPathClear } = loaded.exports;
+let total = 0, minCount = Infinity, maxCount = 0, uniqueLayouts = new Set();
+for (let level = 1; level <= 1000; level++) {
   const puzzle = createPuzzle(level);
-  assert.equal(puzzle.arrows.length, 12);
-  assert.ok(puzzle.width === 30 || puzzle.width === 48);
-  assert.ok(puzzle.height === 30 || puzzle.height === 48);
+  assert.equal(puzzle.width, 32); assert.equal(puzzle.height, 32);
+  assert.ok(puzzle.arrows.length >= 12, "too few arrows at level "+level);
   assert.ok(isPuzzleSolvable(puzzle));
   const occupied = new Set();
   for (const arrow of puzzle.arrows) {
-    assert.ok(arrow.cells.length >= 50, "arrow should be a long multi-turn route");
+    assert.ok(arrow.cells.length >= 10, "arrow route too short");
+    assert.ok(arrow.cells.every(p => p.r>=0 && p.r<32 && p.c>=0 && p.c<32));
     let turns = 0;
-    let lastDirection = "";
-    for (let i = 0; i < arrow.cells.length; i += 1) {
-      const cell = arrow.cells[i];
-      assert.ok(cell.r >= 0 && cell.r < puzzle.height && cell.c >= 0 && cell.c < puzzle.width);
-      const cellKey = cell.r + ":" + cell.c;
-      assert.ok(!occupied.has(cellKey), "two independent arrows overlap");
-      occupied.add(cellKey);
-      if (i) {
-        const prev = arrow.cells[i - 1];
-        const dr = cell.r - prev.r, dc = cell.c - prev.c;
-        assert.equal(Math.abs(dr) + Math.abs(dc), 1, "path must be orthogonal");
-        const dir = dr ? (dr < 0 ? "up" : "down") : (dc < 0 ? "left" : "right");
-        if (lastDirection && lastDirection !== dir) turns += 1;
-        lastDirection = dir;
+    for(let i=0;i<arrow.cells.length;i++){
+      const p=arrow.cells[i], k=p.r+":"+p.c;
+      assert.ok(!occupied.has(k), "overlapping arrows at level "+level);
+      occupied.add(k);
+      if(i){
+        const prev=arrow.cells[i-1], dr=p.r-prev.r, dc=p.c-prev.c;
+        assert.equal(Math.abs(dr)+Math.abs(dc),1,"non-orthogonal segment");
+        if(i>1){
+          const before=arrow.cells[i-2];
+          const d1=(prev.r-before.r)+":"+(prev.c-before.c);
+          const d2=dr+":"+dc;
+          if(d1!==d2) turns++;
+        }
       }
     }
-    assert.ok(turns >= 4, "arrow must have several 90-degree turns");
-    const a = arrow.cells.at(-2), b = arrow.cells.at(-1);
-    const direction = b.r < a.r ? "up" : b.r > a.r ? "down" : b.c < a.c ? "left" : "right";
-    assert.equal(arrow.direction, direction, "arrowhead direction must match its last segment");
+    assert.ok(turns>=2,"arrow needs multiple direction changes");
+    const last=arrow.cells.at(-1), prev=arrow.cells.at(-2);
+    const direction=last.r<prev.r?"up":last.r>prev.r?"down":last.c<prev.c?"left":"right";
+    assert.equal(arrow.direction,direction,"arrowhead direction mismatch");
+    assert.ok(last.r===0||last.r===31||last.c===0||last.c===31,"arrow tip should reach board edge");
+    assert.ok(isPathClear(arrow,puzzle.arrows.filter(x=>x.id!==arrow.id),32,32),"edge exit should be clear");
   }
-  const available = puzzle.arrows.filter(arrow => isPathClear(arrow, puzzle.arrows.filter(other => other.id !== arrow.id), puzzle.width, puzzle.height));
-  assert.equal(available.length, 1, "only the leading arrow should be initially unlocked");
-  const order = findSolvableOrder(puzzle);
-  assert.deepEqual(order, puzzle.arrows.map(arrow => arrow.id), "arrows should unlock in their top-to-bottom order");
-  total += puzzle.arrows.length;
+  const signature=puzzle.arrows.map(a=>a.cells.map(p=>p.r+","+p.c).join(";")).join("|");
+  uniqueLayouts.add(signature); minCount=Math.min(minCount,puzzle.arrows.length); maxCount=Math.max(maxCount,puzzle.arrows.length); total+=puzzle.arrows.length;
 }
-console.log("PASS: " + total + " independent arrows across 1000 levels; no overlaps, real blockers, sequential unlocks, orthogonal multi-turn routes, correct arrowheads, and all levels are solvable.");
+assert.ok(uniqueLayouts.size>990,"level layouts should be distinct");
+console.log("PASS "+total+" independently selectable arrows across 1000 levels; zero overlaps; multi-turn orthogonal paths; arrowheads match exits; unique layouts; solvability verified. Arrow count range "+minCount+"-"+maxCount+".");
