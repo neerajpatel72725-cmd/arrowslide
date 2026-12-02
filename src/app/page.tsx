@@ -173,11 +173,11 @@ function StatCard({icon,label,value}:{icon:React.ReactNode;label:string;value:st
 
 function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives,hints,feedback,onBack,onHint,onOptions}:{level:number;puzzle:{size:number};arrows:PuzzleArrow[];blockedId:number|null;exitingId:number|null;hintId:number|null;onArrow:(a:PuzzleArrow)=>void;lives:number;hints:number;feedback:string;onBack:()=>void;onHint:()=>void;onOptions:()=>void}) {
   const allArrows = useMemo(()=>createPuzzle(level).arrows,[level]);
-  return <section className={`game-panel rounded-none border-0 bg-white p-2 shadow-none sm:p-3 ${blockedId!==null?"board-shake":""}`}>
+  return <section className="game-panel rounded-none border-0 bg-white p-2 shadow-none sm:p-3">
     <div className="mb-3 flex items-center justify-between px-1"><button onClick={onBack} className="rounded-full p-2 text-blue-500" aria-label="Back to main"><ArrowLeft size={19}/></button><div className="text-center"><p className="text-lg font-black text-[#18345b]">Level {level}</p></div><button onClick={onOptions} className="rounded-xl bg-slate-100 p-2.5" aria-label="Options"><Settings size={19}/></button></div>
     <div className="mb-3 flex items-center justify-between gap-2 px-1"><button onClick={onHint} className="flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700"><Lightbulb size={15}/> Hint <span className="rounded-full bg-amber-100 px-2 py-0.5">{hints}</span></button><div className="flex items-center gap-1.5" aria-label={`${lives} lives remaining`}>{[0,1,2].map(i=><Heart key={i} size={19} fill={i<lives?"#f36b7d":"#e2e8f0"} stroke={i<lives?"#f36b7d":"#cbd5e1"}/>)}</div><span className="rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">Normal</span></div>
-    <div className={`relative mx-auto aspect-square w-full max-w-[390px] overflow-hidden bg-white p-1 ${blockedId!==null?"blocked-glow":""}`}>
-      <svg className="board h-full w-full" viewBox="0 0 700 700" role="group" aria-label="Arrow puzzle board">
+    <div className="relative mx-auto aspect-square w-full max-w-[390px] overflow-hidden bg-white p-1">
+      {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}\n      <svg className="board h-full w-full" viewBox="0 0 700 700" role="group" aria-label="Arrow puzzle board">
         {Array.from({length:puzzle.size},(_,r)=>Array.from({length:puzzle.size},(_,c)=><circle key={cellKey(r,c)} cx={(c+.5)*100} cy={(r+.5)*100} r="3.2" fill="#d9e4f2"/>))}
         {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
       </svg>
