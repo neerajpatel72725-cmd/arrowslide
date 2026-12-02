@@ -14,7 +14,7 @@ const BASE_SIZE = 7;
 
 // The layout is based on the supplied gameplay video: long, dark-navy,
 // orthogonal snakes with several turns and arrowheads at their exit ends.
-// The dependency order is D -> B -> C -> A -> E; the first four arrows
+// The dependency order is D -> B -> C -> A, with a separate E -> F branch; the first four arrows
 // are used for early levels and all five for later levels.
 const BASE_PATHS: Cell[][] = [
   // A: blocked to the right by C.
