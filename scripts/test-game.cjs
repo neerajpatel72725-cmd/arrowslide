@@ -56,8 +56,8 @@ for (let level = 1; level <= 1000; level += 1) {
 
   const initiallySafe = puzzle.arrows.filter(arrow =>
     isPathClear(arrow, puzzle.arrows.filter(other => other.id !== arrow.id), puzzle.width, puzzle.height));
-  assert.ok(initiallySafe.length > 0, `level ${level}: no legal first move`);
-  assert.equal(initiallySafe.length, puzzle.arrows.length, `level ${level}: each snake lane should have a clear outward exit`);
+  assert.equal(initiallySafe.length, 1, `level ${level}: only the bottom snake should be initially free`);
+  assert.equal(initiallySafe[0].id, 5, `level ${level}: bottom snake must unlock first`);
   if (initiallySafe.length < puzzle.arrows.length) levelsWithBlockedMoves += 1;
 
   const order = findSolvableOrder(puzzle);
@@ -65,4 +65,4 @@ for (let level = 1; level <= 1000; level += 1) {
   assert.equal(order.length, puzzle.arrows.length);
   totalArrows += puzzle.arrows.length;
 }
-console.log(`PASS: 1000 levels / ${totalArrows} arrows; all paths orthogonal, multi-turn, non-overlapping, correctly headed, provide clear outward exits, and have a verified clear order. ${levelsWithBlockedMoves} levels include blocked moves.`);
+console.log(`PASS: 1000 levels / ${totalArrows} arrows; all paths orthogonal, multi-turn, non-overlapping, correctly headed, have a verified bottom-to-top unlock order, and have a verified clear order. ${levelsWithBlockedMoves} levels include blocked moves.`);
