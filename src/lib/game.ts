@@ -112,7 +112,7 @@ export function findSolvableOrder(puzzle: Puzzle): number[] | null {
     failed.add(mask);
     return null;
   };
-  return search(0);
+  return search(0n);
 }
 
 export function isPuzzleSolvable(puzzle: Puzzle): boolean {
