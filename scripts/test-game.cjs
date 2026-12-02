@@ -45,8 +45,10 @@ for (let level = 1; level <= 1000; level += 1) {
     assert.equal(arrow.direction, direction, "arrowhead direction must match its last segment");
     assert.ok(isPathClear(arrow, puzzle.arrows.filter(x => x.id !== arrow.id), puzzle.width, puzzle.height));
   }
+  const available = puzzle.arrows.filter(arrow => isPathClear(arrow, puzzle.arrows.filter(other => other.id !== arrow.id), puzzle.width, puzzle.height));
+  assert.equal(available.length, 1, "only the leading arrow should be initially unlocked");
   const order = findSolvableOrder(puzzle);
-  assert.equal(order.length, puzzle.arrows.length);
+  assert.deepEqual(order, puzzle.arrows.map(arrow => arrow.id), "arrows should unlock in their top-to-bottom order");
   total += puzzle.arrows.length;
 }
-console.log("PASS: " + total + " independent arrows across 1000 levels; no overlaps, orthogonal multi-turn routes, arrowheads match direction, and all levels are solvable.");
+console.log("PASS: " + total + " independent arrows across 1000 levels; no overlaps, real blockers, sequential unlocks, orthogonal multi-turn routes, correct arrowheads, and all levels are solvable.");
