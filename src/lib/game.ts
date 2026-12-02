@@ -34,13 +34,13 @@ function turnsIn(path: Cell[]): number {
   }
   return turns;
 }
-function makeCandidate(id: number, random: () => number, occupied: Set<string>): Arrow | null {
+function makeCandidate(id: number, random: () => number, occupied: Set<string>, startCell?: Cell): Arrow | null {
   for (let attempt = 0; attempt < 900; attempt++) {
-    const route: Cell[] = [{ r: 2 + Math.floor(random() * (HEIGHT - 4)), c: 2 + Math.floor(random() * (WIDTH - 4)) }];
+    const route: Cell[] = [startCell ?? { r: 2 + Math.floor(random() * (HEIGHT - 4)), c: 2 + Math.floor(random() * (WIDTH - 4)) }];
     if (occupied.has(key(route[0]))) continue;
     const own = new Set<string>([key(route[0])]);
     let previous: Direction | null = null;
-    const targetLength = 6 + Math.floor(random() * 7);
+    const targetLength = 8 + Math.floor(random() * 11);
     for (let step = 0; step < targetLength + 18; step++) {
       const current = route[route.length - 1];
       const options = directions.map((dir) => {
@@ -88,20 +88,42 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>):
 export function createPuzzle(level: number): Puzzle {
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
   const random = mulberry32((safeLevel * 0x9E3779B1) >>> 0);
-  const count = Math.min(150, 72 + Math.floor(Math.min(safeLevel - 1, 80) * 0.95));
+  const count = Math.min(150, 22 + Math.floor(Math.min(safeLevel - 1, 80) * 1.45));
   const occupied = new Set<string>();
     const arrows: Arrow[] = [];
-  // Randomized path packing: each arrow is its own orthogonal polyline and
-  // ends at the board edge with its arrowhead pointing outwards.
+  // Fill the board evenly: choose a start cell from one of the least-used
+  // regions so the centre and edges both receive paths instead of leaving a hole.
+  const regionRows = 8, regionCols = 5;
+  const regionCounts = Array.from({length: regionRows * regionCols}, () => 0);
+  const pickBalancedStart = (): Cell => {
+    const minimum = Math.min(...regionCounts);
+    const candidates = regionCounts.map((value, index) => value === minimum ? index : -1).filter(index => index >= 0);
+    const region = candidates[Math.floor(random() * candidates.length)];
+    const rr = Math.floor(region / regionCols), cc = region % regionCols;
+    const r0 = Math.floor(rr * HEIGHT / regionRows), r1 = Math.floor((rr + 1) * HEIGHT / regionRows) - 1;
+    const c0 = Math.floor(cc * WIDTH / regionCols), c1 = Math.floor((cc + 1) * WIDTH / regionCols) - 1;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const cell = {r: r0 + Math.floor(random() * (r1-r0+1)), c: c0 + Math.floor(random() * (c1-c0+1))};
+      if (!occupied.has(key(cell))) return cell;
+    }
+    return {r: 2 + Math.floor(random() * (HEIGHT - 4)), c: 2 + Math.floor(random() * (WIDTH - 4))};
+  };
+  // Every arrow is an independent orthogonal tube. The balanced start
+  // distribution deliberately fills empty middle regions as difficulty rises.
   for (let id = 0; id < count; id++) {
     let candidate: Arrow | null = null;
-    for (let retry = 0; retry < 4 && !candidate; retry++) candidate = makeCandidate(id, random, occupied);
+    for (let retry = 0; retry < 8 && !candidate; retry++) candidate = makeCandidate(id, random, occupied, pickBalancedStart());
     if (!candidate) break;
-    candidate.cells.forEach((cell) => occupied.add(key(cell)));
+    candidate.cells.forEach((cell) => {
+      occupied.add(key(cell));
+      const rr = Math.min(regionRows-1, Math.floor(cell.r * regionRows / HEIGHT));
+      const cc = Math.min(regionCols-1, Math.floor(cell.c * regionCols / WIDTH));
+      regionCounts[rr * regionCols + cc]++;
+    });
     arrows.push(candidate);
   }
   const puzzle: Puzzle = { size: Math.max(WIDTH, HEIGHT), width: WIDTH, height: HEIGHT, arrows };
-  if (arrows.length < Math.min(48, count) || !isPuzzleSolvable(puzzle)) {
+  if (arrows.length < Math.min(12, count) || !isPuzzleSolvable(puzzle)) {
     throw new Error("Could not generate a valid puzzle for level " + safeLevel);
   }
   return puzzle;
