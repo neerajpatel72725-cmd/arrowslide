@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test:game": "node scripts/test-game.cjs"
   },
   "dependencies": {
     "next": "15.5.9",
