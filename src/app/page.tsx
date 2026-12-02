@@ -11,7 +11,6 @@ const PREF_KEY = "arrowslide-preferences-v1";
 const STATS_KEY = "arrowslide-stats-v1";
 const GAME_KEY = "arrowslide-progress-v1";
 const DEFAULT_PREFS: Preferences = { sounds: true, vibration: true, autoLock: false };
-const cellKey = (r:number,c:number) => r + ":" + c;
 const localDayKey = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 
 function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; blocked: boolean; onClick: () => void; exiting: boolean }) {
@@ -174,7 +173,7 @@ export default function HomePage() {
 
 function StatCard({icon,label,value}:{icon:React.ReactNode;label:string;value:string}) { return <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm"><div className="mb-3 text-blue-600">{icon}</div><p className="text-2xl font-black text-[#18345b]">{value}</p><p className="mt-1 text-xs font-medium text-slate-500">{label}</p></div>; }
 
-function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives,hints,feedback,onBack,onHint,onOptions}:{level:number;puzzle:{size:number};arrows:PuzzleArrow[];blockedId:number|null;exitingId:number|null;hintId:number|null;onArrow:(a:PuzzleArrow)=>void;lives:number;hints:number;feedback:string;onBack:()=>void;onHint:()=>void;onOptions:()=>void}) {
+function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives,hints,feedback,onBack,onHint,onOptions}:{level:number;puzzle:{size:number;width:number;height:number};arrows:PuzzleArrow[];blockedId:number|null;exitingId:number|null;hintId:number|null;onArrow:(a:PuzzleArrow)=>void;lives:number;hints:number;feedback:string;onBack:()=>void;onHint:()=>void;onOptions:()=>void}) {
   const allArrows = useMemo(()=>createPuzzle(level).arrows,[level]);
   return <section className="game-panel rounded-none border-0 bg-white p-2 shadow-none sm:p-3">
     <div className="mb-3 flex items-center justify-between px-1"><button onClick={onBack} className="rounded-full p-2 text-blue-500" aria-label="Back to main"><ArrowLeft size={19}/></button><div className="text-center"><p className="text-lg font-black text-[#18345b]">Level {level}</p></div><button onClick={onOptions} className="rounded-xl bg-slate-100 p-2.5" aria-label="Options"><Settings size={19}/></button></div>
