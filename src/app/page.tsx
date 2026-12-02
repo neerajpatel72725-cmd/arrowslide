@@ -46,7 +46,6 @@ export default function HomePage() {
   const [exitingId,setExitingId] = useState<number|null>(null);
   const [feedback,setFeedback] = useState("");
   const [rewardSeconds,setRewardSeconds] = useState(8);
-  const [rewardReady,setRewardReady] = useState(false);
   const [hintId,setHintId] = useState<number|null>(null);
   const [mounted,setMounted] = useState(false);
   const [gameActive,setGameActive] = useState(false);
@@ -56,11 +55,12 @@ export default function HomePage() {
   const puzzle = useMemo(() => createPuzzle(level),[level]);
   const arrows = puzzle.arrows.filter(a => remaining.includes(a.id));
   const busy = blockedId !== null || exitingId !== null;
-  const completed = mounted && gameActive && remaining.length === 0;
+  const rewardReady = rewardSeconds <= 0;
 
   useEffect(() => {
-    setMounted(true);
-    try {
+    const timer = window.setTimeout(() => {
+      setMounted(true);
+      try {
       const p = localStorage.getItem(PREF_KEY);
       const s = localStorage.getItem(STATS_KEY);
       const g = localStorage.getItem(GAME_KEY);
@@ -69,7 +69,9 @@ export default function HomePage() {
       if(g) { const v=JSON.parse(g) as {level?:number;lives?:number}; setLevel(Math.max(1,v.level??1)); setLives(Math.max(0,Math.min(3,v.lives??3))); }
       const daily = localStorage.getItem("arrowslide-daily-"+localDayKey());
       setDailyDone(daily==="done");
-    } catch { /* Ignore malformed local browser storage and use defaults. */ }
+      } catch { /* Ignore malformed local browser storage and use defaults. */ }
+    },0);
+    return () => window.clearTimeout(timer);
   },[]);
   useEffect(() => { if(mounted) localStorage.setItem(PREF_KEY,JSON.stringify(prefs)); },[prefs,mounted]);
   useEffect(() => { if(mounted) { localStorage.setItem(GAME_KEY,JSON.stringify({level,lives})); localStorage.setItem(STATS_KEY,JSON.stringify({cleared})); } },[level,lives,cleared,mounted]);
@@ -84,12 +86,10 @@ export default function HomePage() {
     return () => { active=false; document.removeEventListener("visibilitychange",onVisibility); if(lock) void lock.release(); };
   },[prefs.autoLock]);
   useEffect(() => {
-    if(modal!=="reward" || rewardReady) return;
-    if(rewardSeconds<=0) { setRewardReady(true); return; }
-    const timer=window.setTimeout(()=>setRewardSeconds(s=>s-1),1000);
+    if(modal!=="reward" || rewardSeconds<=0) return;
+    const timer=window.setTimeout(()=>setRewardSeconds(s=>Math.max(0,s-1)),1000);
     return ()=>window.clearTimeout(timer);
-  },[modal,rewardSeconds,rewardReady]);
-  useEffect(() => { if(completed && tab!=="me") { setModal("complete"); setFeedback("Way to go!"); } },[completed,tab]);
+  },[modal,rewardSeconds]);
 
   const playTone = useCallback((success:boolean) => {
     if(!prefs.sounds || typeof window==="undefined") return;
@@ -123,6 +123,8 @@ export default function HomePage() {
       setRemaining(v=>v.filter(id=>id!==arrow.id)); setExitingId(null); setHintId(null); moveLockRef.current=false;
       if(remaining.length===1) {
         setCleared(v=>v+1);
+        setModal("complete");
+        setFeedback("Way to go!");
         if(isDailyGame) { setDailyDone(true); localStorage.setItem("arrowslide-daily-"+localDayKey(),"done"); }
       }
     },480);
@@ -133,7 +135,7 @@ export default function HomePage() {
     if(answer) { setHints(v=>v-1); setHintId(answer.id); setFeedback("Try the glowing arrow"); window.setTimeout(()=>setHintId(null),1800); }
   };
   const toggle = (key:keyof Preferences) => setPrefs(p=>({...p,[key]:!p[key]}));
-  const claimLife = () => { if(!rewardReady) return; setLives(v=>Math.min(3,v+1)); setModal(null); setRewardSeconds(8); setRewardReady(false); };
+  const claimLife = () => { if(!rewardReady) return; setLives(v=>Math.min(3,v+1)); setModal(null); setRewardSeconds(8); };
   const openModal = (m:Modal) => setModal(m);
 
   return <main className="relative min-h-screen overflow-hidden pb-24">
@@ -165,7 +167,7 @@ export default function HomePage() {
       {modal==="privacy" && <div className="space-y-3 text-sm leading-6 text-slate-600"><p>ArrowSlide stores game progress and settings in your browser&apos;s local storage. This version does not require an account or upload gameplay data to a server.</p><p>Browser storage can be cleared from your browser settings. Optional platform services such as hosting may process standard technical request data.</p><p>Contact the site owner through the published website contact details for privacy requests.</p></div>}
       {modal==="preferences" && <div className="space-y-3 text-sm leading-6 text-slate-600"><p>No advertising or analytics cookies are configured in this starter version. You can clear local game data using the Reset progress button in Me.</p><p>If analytics or advertising partners are added later, publish their details and obtain any legally required consent before enabling them.</p></div>}
       {modal==="terms" && <div className="space-y-3 text-sm leading-6 text-slate-600"><p>ArrowSlide is provided as a free browser game for personal entertainment. Use it lawfully and do not attempt to disrupt the service or misuse its infrastructure.</p><p>Game progress is stored locally and may be lost if browser data is cleared. Features may change as the game is improved. The game is provided without warranties to the extent permitted by applicable law.</p><p>These terms should be reviewed and adapted with the site owner\u2019s contact details and governing-law information before public commercial launch.</p></div>}{modal==="removeAds" && <div className="text-sm leading-6 text-slate-600"><p>This version is ad-free. No payment or subscription is required to play.</p><p className="mt-3 rounded-xl bg-slate-50 p-3">No ad SDK is connected yet. Ads must only be added after the relevant provider account and policy setup are complete.</p></div>}
-      {modal==="lives" && <div className="text-center"><div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-rose-500"><Heart size={34} fill="currentColor"/></div><p className="text-sm text-slate-500">Take a short break or restart this puzzle.</p><button onClick={()=>{setRewardSeconds(8);setRewardReady(false);setModal("reward");}} className="mt-5 w-full rounded-xl bg-blue-600 px-4 py-4 font-bold text-white">Get More Lives <span className="ml-1">+1</span></button><button onClick={restart} className="mt-3 w-full rounded-xl bg-slate-100 px-4 py-3 font-bold">Restart Game</button></div>}
+      {modal==="lives" && <div className="text-center"><div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-rose-500"><Heart size={34} fill="currentColor"/></div><p className="text-sm text-slate-500">Take a short break or restart this puzzle.</p><button onClick={()=>{setRewardSeconds(8);setModal("reward");}} className="mt-5 w-full rounded-xl bg-blue-600 px-4 py-4 font-bold text-white">Get More Lives <span className="ml-1">+1</span></button><button onClick={restart} className="mt-3 w-full rounded-xl bg-slate-100 px-4 py-3 font-bold">Restart Game</button></div>}
       {modal==="reward" && <div className="text-center"><div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-rose-500"><Heart size={34} fill="currentColor"/></div><p className="text-sm leading-6 text-slate-500">Rewarded-ad integration hook. No ad provider is connected in this build, so this timer is a local demo and does not represent a verified ad view.</p><div className="my-5 rounded-xl bg-slate-50 p-4"><p className="text-3xl font-black text-[#18345b]">{rewardReady?"Ready":`00:0${rewardSeconds}`}</p><p className="mt-1 text-xs text-slate-400">Demo reward timer</p></div><button disabled={!rewardReady} onClick={claimLife} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{rewardReady?"Claim demo life":"+1 life"}</button><button onClick={()=>setModal("lives")} className="mt-3 text-sm font-semibold text-slate-500">Back</button></div>}
     </ModalShell>}
   </main>;
