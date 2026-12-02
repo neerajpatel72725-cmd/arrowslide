@@ -59,3 +59,14 @@ button:focus-visible { outline:3px solid #7cb7ff; outline-offset:3px; }
 .board g[role="button"] { outline:none; }
 .board polyline { vector-effect:non-scaling-stroke; }
 .board g[role="button"]:active polyline:not([stroke="transparent"]) { filter:drop-shadow(0 0 3px #3989ed88); }
+
+/* Reference-style game board: pale grey game surface, white canvas and ink-dark
+   individual orthogonal arrows. Paths are intentionally irregular, not rows. */
+body:has(.game-panel) { background:#e1e2e5; }
+.game-panel { background:#e1e2e5 !important; color:#252c3d; }
+.board { display:block; overflow:visible; touch-action:pan-y; }
+.board polyline { vector-effect:non-scaling-stroke; }
+.board g[role="button"] { outline:none !important; -webkit-tap-highlight-color:transparent; }
+.board g[role="button"]:focus,.board g[role="button"]:focus-visible { outline:none !important; }
+.board g[role="button"]:active polyline:not([stroke="transparent"]) { filter:drop-shadow(0 0 2px #69758e); }
+.game-panel button { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
