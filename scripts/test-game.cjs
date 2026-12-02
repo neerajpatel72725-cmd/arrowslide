@@ -38,6 +38,7 @@ for (let level = 1; level <= 1000; level++) {
     assert.ok(last.r===0||last.r===31||last.c===0||last.c===31,"arrow tip should reach board edge");
     assert.ok(["up","down","left","right"].includes(arrow.direction),"arrowhead must have a valid direction");
   }
+  assert.ok(initiallyBlocked>0,"each level should contain at least one blocked arrow");
   const order=requireSolvableOrder(puzzle);
   assert.equal(order.length,puzzle.arrows.length);
   assert.deepEqual(order,puzzle.arrows.map(a=>a.id),"blocker dependencies must resolve in creation order");
@@ -45,4 +46,4 @@ for (let level = 1; level <= 1000; level++) {
   uniqueLayouts.add(signature); minCount=Math.min(minCount,puzzle.arrows.length); maxCount=Math.max(maxCount,puzzle.arrows.length); total+=puzzle.arrows.length;
 }
 assert.ok(uniqueLayouts.size>990,"level layouts should be distinct");
-console.log("PASS "+total+" independently selectable arrows across 1000 levels; zero overlaps; multi-turn orthogonal paths; arrowheads match exits; unique layouts; solvability verified. Arrow count range "+minCount+"-"+maxCount+".");
+console.log("PASS "+total+" independently selectable arrows across 1000 levels; zero overlaps; multi-turn orthogonal paths; valid arrowhead directions; blocked paths unlock in a solvable order; unique layouts verified. Arrow count range "+minCount+"-"+maxCount+".");
