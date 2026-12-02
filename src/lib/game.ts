@@ -3,7 +3,8 @@ export type Direction = "up" | "down" | "left" | "right";
 export type Arrow = { id: number; cells: Cell[]; direction: Direction; color: string };
 export type Puzzle = { size: number; width: number; height: number; arrows: Arrow[] };
 
-const SIZE = 32;
+const WIDTH = 26;
+const HEIGHT = 40;
 const DARK = "#172033";
 const VECTORS: Record<Direction, readonly [number, number]> = {
   up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1],
@@ -25,7 +26,7 @@ function mulberry32(seed: number): () => number {
     return (((t ^ (t >>> 14)) >>> 0) / 4294967296);
   };
 }
-function inside(p: Cell): boolean { return p.r >= 0 && p.r < SIZE && p.c >= 0 && p.c < SIZE; }
+function inside(p: Cell): boolean { return p.r >= 0 && p.r < HEIGHT && p.c >= 0 && p.c < WIDTH; }
 function turnsIn(path: Cell[]): number {
   let turns = 0;
   for (let i = 2; i < path.length; i++) {
@@ -35,7 +36,7 @@ function turnsIn(path: Cell[]): number {
 }
 function makeCandidate(id: number, random: () => number, occupied: Set<string>, reserved: Set<string>): Arrow | null {
   for (let attempt = 0; attempt < 260; attempt++) {
-    const route: Cell[] = [{ r: 2 + Math.floor(random() * (SIZE - 4)), c: 2 + Math.floor(random() * (SIZE - 4)) }];
+    const route: Cell[] = [{ r: 2 + Math.floor(random() * (HEIGHT - 4)), c: 2 + Math.floor(random() * (WIDTH - 4)) }];
     if (occupied.has(key(route[0])) || reserved.has(key(route[0]))) continue;
     const own = new Set<string>([key(route[0])]);
     let previous: Direction | null = null;
@@ -47,7 +48,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
         return { dir, next: { r: current.r + dr, c: current.c + dc } };
       }).filter(({ next }) => inside(next) && !occupied.has(key(next)) && !reserved.has(key(next)) && !own.has(key(next)));
       const edgeOptions = options.filter(({ next }) =>
-        (next.r === 0 || next.r === SIZE - 1 || next.c === 0 || next.c === SIZE - 1));
+        (next.r === 0 || next.r === HEIGHT - 1 || next.c === 0 || next.c === HEIGHT - 1));
       if (route.length >= targetLength && edgeOptions.length && turnsIn(route) >= 2 && random() < 0.82) {
         const chosen = edgeOptions[Math.floor(random() * edgeOptions.length)];
         route.push(chosen.next);
@@ -57,7 +58,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
         const exitDirection = inward[outward];
         const [dr, dc] = VECTORS[exitDirection];
         let r = last.r + dr, c = last.c + dc, isBlockedByEarlierArrow = false;
-        while (r >= 0 && r < SIZE && c >= 0 && c < SIZE) {
+        while (r >= 0 && r < HEIGHT && c >= 0 && c < WIDTH) {
           if (occupied.has(key({ r, c }))) { isBlockedByEarlierArrow = true; break; }
           r += dr; c += dc;
         }
@@ -66,7 +67,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
         return { id, cells: route, direction: isBlockedByEarlierArrow ? exitDirection : outward, color: DARK };
       }
       const safe = options.filter(({ next }) =>
-        next.r > 0 && next.r < SIZE - 1 && next.c > 0 && next.c < SIZE - 1);
+        next.r > 0 && next.r < HEIGHT - 1 && next.c > 0 && next.c < HEIGHT - 1);
       if (!safe.length) break;
       // Frequent turns create the irregular, compact, independent maze-like paths
       // in the supplied reference instead of parallel horizontal rows.
@@ -101,13 +102,13 @@ export function createPuzzle(level: number): Puzzle {
     const tip = candidate.cells[candidate.cells.length - 1];
     const [dr, dc] = VECTORS[candidate.direction];
     let r = tip.r + dr, c = tip.c + dc;
-    while (r >= 0 && r < SIZE && c >= 0 && c < SIZE) {
+    while (r >= 0 && r < HEIGHT && c >= 0 && c < WIDTH) {
       reserved.add(key({ r, c }));
       r += dr; c += dc;
     }
     arrows.push(candidate);
   }
-  const puzzle: Puzzle = { size: SIZE, width: SIZE, height: SIZE, arrows };
+  const puzzle: Puzzle = { size: Math.max(WIDTH, HEIGHT), width: WIDTH, height: HEIGHT, arrows };
   if (arrows.length < Math.min(12, count) || !isPuzzleSolvable(puzzle)) {
     throw new Error("Could not generate a valid puzzle for level " + safeLevel);
   }
