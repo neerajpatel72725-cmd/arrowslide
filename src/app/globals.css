@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #f5f8fc; color: #172b4d; font-family: Arial, Helvetica, sans-serif; }
+button { -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid #7cb7ff; outline-offset: 3px; }
+.arrow-pattern { background-image: radial-gradient(#d9e4f1 1px, transparent 1px); background-size: 22px 22px; }
+.board { touch-action: manipulation; }
+@keyframes exitRight { to { transform: translateX(140%); opacity: 0; } }
+@keyframes pulseRed { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } 40% { box-shadow: 0 0 0 12px rgba(239,68,68,.12); } }
+@keyframes pop { 0% { transform: scale(.92); opacity: .4 } 100% { transform: scale(1); opacity: 1 } }
+.animate-pop { animation: pop .22s ease-out; }
+.arrow-watermark { position:absolute; color:#eaf0f7; font-size:110px; font-weight:900; line-height:1; pointer-events:none; user-select:none; }
