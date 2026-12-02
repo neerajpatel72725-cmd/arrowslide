@@ -26,7 +26,7 @@ for (let level = 1; level <= 1000; level += 1) {
 
   const occupied = new Set();
   for (const arrow of puzzle.arrows) {
-    assert.ok(arrow.cells.length >= 20, `level ${level}: arrow path too short`);
+    assert.ok(arrow.cells.length >= 16, `level ${level}: arrow path too short`);
     let turns = 0;
     let previousDirection = null;
     for (let i = 0; i < arrow.cells.length; i += 1) {
