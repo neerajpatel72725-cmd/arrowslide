@@ -186,18 +186,95 @@ function StatCard({icon,label,value}:{icon:React.ReactNode;label:string;value:st
 
 function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives,hints,feedback,onBack,onHint,onOptions}:{level:number;puzzle:{size:number;width:number;height:number};arrows:PuzzleArrow[];blockedId:number|null;exitingId:number|null;hintId:number|null;onArrow:(a:PuzzleArrow)=>void;lives:number;hints:number;feedback:string;onBack:()=>void;onHint:()=>void;onOptions:()=>void}) {
   const allArrows = useMemo(()=>createPuzzle(level).arrows,[level]);
+  const [zoom,setZoom] = useState(1);
+  const [pan,setPan] = useState({x:0,y:0});
+  const gesture = useRef<{distance:number;zoom:number;panX:number;panY:number;startX:number;startY:number;lastX:number;lastY:number;mode:"pinch"|"pan"|"tap"}|null>(null);
+  const pointers = useRef(new Map<number,{x:number;y:number}>());
+  const clampZoom=(value:number)=>Math.max(1,Math.min(3.2,value));
+  const resetView=()=>{setZoom(1);setPan({x:0,y:0});};
+  const point=(event:React.PointerEvent<HTMLDivElement>)=>({x:event.clientX,y:event.clientY});
+  const onPointerDown=(event:React.PointerEvent<HTMLDivElement>)=>{
+    pointers.current.set(event.pointerId,point(event));
+    const pts=[...pointers.current.values()];
+    if(pts.length===2){
+      const distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      gesture.current={distance,zoom,panX:pan.x,panY:pan.y,startX:0,startY:0,lastX:0,lastY:0,mode:"pinch"};
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } else if(pts.length===1) {
+      gesture.current={distance:0,zoom,panX:pan.x,panY:pan.y,startX:event.clientX,startY:event.clientY,lastX:event.clientX,lastY:event.clientY,mode:zoom>1?"pan":"tap"};
+      if(zoom>1) event.currentTarget.setPointerCapture(event.pointerId);
+    }
+  };
+  const onPointerMove=(event:React.PointerEvent<HTMLDivElement>)=>{
+    if(!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId,point(event));
+    const pts=[...pointers.current.values()];
+    const g=gesture.current;
+    if(pts.length>=2 && g?.mode==="pinch"){
+      const distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      const next=clampZoom(g.zoom*distance/Math.max(1,g.distance));
+      setZoom(next);
+      const rect=event.currentTarget.getBoundingClientRect();
+      const maxX=(next-1)*rect.width*.46, maxY=(next-1)*rect.height*.46;
+      setPan({x:Math.max(-maxX,Math.min(maxX,g.panX)),y:Math.max(-maxY,Math.min(maxY,g.panY))});
+    } else if(pts.length===1 && g?.mode==="pan"){
+      const rect=event.currentTarget.getBoundingClientRect();
+      const maxX=(zoom-1)*rect.width*.46, maxY=(zoom-1)*rect.height*.46;
+      setPan({x:Math.max(-maxX,Math.min(maxX,g.panX+event.clientX-g.startX)),y:Math.max(-maxY,Math.min(maxY,g.panY+event.clientY-g.startY))});
+      g.startX=event.clientX;g.startY=event.clientY;
+    }
+  };
+  const onPointerUp=(event:React.PointerEvent<HTMLDivElement>)=>{
+    pointers.current.delete(event.pointerId);
+    if(pointers.current.size===0) gesture.current=null;
+    else if(pointers.current.size===1){
+      const remainingPoint=[...pointers.current.values()][0];
+      gesture.current={distance:0,zoom,panX:pan.x,panY:pan.y,startX:remainingPoint.x,startY:remainingPoint.y,lastX:remainingPoint.x,lastY:remainingPoint.y,mode:zoom>1?"pan":"tap"};
+    }
+  };
+  const onWheel=(event:React.WheelEvent<HTMLDivElement>)=>{
+    if(!event.ctrlKey && Math.abs(event.deltaY)<1) return;
+    event.preventDefault();
+    const next=clampZoom(zoom*(event.deltaY<0?1.12:.89));
+    setZoom(next);
+    if(next===1) setPan({x:0,y:0});
+  };
+  const spacing=14, viewSize=puzzle.width*spacing;
+  const scaleOffset=(1-zoom)*viewSize/2;
   return <section className="game-panel mx-auto flex min-h-[calc(100svh-8px)] max-w-[520px] flex-col rounded-none border-0 bg-[#e1e2e5] px-3 pb-5 pt-2 shadow-none sm:p-4">
-    <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center px-1"><div className="flex items-center gap-3"><button onClick={onBack} className="rounded-lg p-2 text-[#4b5368]" aria-label="Back to main"><Home size={25} fill="currentColor"/></button><button onClick={()=>window.location.reload()} className="rounded-lg p-2 text-[#4b5368]" aria-label="Restart level"><RotateCcw size={22}/></button></div><div className="text-center"><p className="text-lg font-black text-[#454b5c]">Level {level}</p><div className="mt-0.5 flex items-center justify-center gap-1">{[0,1,2].map(i=><Heart key={i} size={18} fill={i<lives?"#ef5366":"#c9cbd1"} stroke="none"/>)}</div></div><div className="flex items-center justify-end gap-2"><span className="text-sm font-extrabold text-[#454b5c]">{allArrows.length-arrows.length}/{allArrows.length}</span><button onClick={onHint} className="grid h-11 w-11 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use hint"><ArrowUp size={24}/></button><button onClick={onOptions} className="sr-only" aria-label="Options"><Settings size={19}/></button></div></div>
-    <div className="mb-2 flex justify-center"><span className="rounded-full bg-[#8b8e95] px-4 py-1.5 text-sm font-bold text-white">◷ &nbsp; 02:53</span><span className="ml-3 self-center text-[11px] font-bold text-[#737987]">HINTS {hints}</span></div>
-    <div className="relative mx-auto my-auto w-full max-w-[430px] overflow-hidden bg-transparent p-1" style={{aspectRatio:puzzle.width+"/"+puzzle.height}}>
-      {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}\n      <svg className="board h-full w-full" viewBox={"0 0 "+(puzzle.width*14)+" "+(puzzle.height*14)} role="group" aria-label="Dense independent arrow paths"><defs><pattern id="dot-grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.15" fill="#b8bbc2"/></pattern></defs><rect width="100%" height="100%" fill="#ffffff"/><rect width="100%" height="100%" fill="url(#dot-grid)"/>
-        {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
-      </svg>
+    <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center px-1">
+      <div className="flex items-center gap-2">
+        <button onClick={onBack} className="rounded-lg p-2 text-[#4b5368]" aria-label="Back to main"><Home size={25} fill="currentColor"/></button>
+        <button onClick={()=>window.location.reload()} className="rounded-lg p-2 text-[#4b5368]" aria-label="Restart level"><RotateCcw size={22}/></button>
+      </div>
+      <div className="text-center"><p className="text-lg font-black text-[#454b5c]">Level {level}</p><div className="mt-0.5 flex items-center justify-center gap-1">{[0,1,2].map(i=><Heart key={i} size={18} fill={i<lives?"#ef5366":"#c9cbd1"} stroke="none"/>)}</div></div>
+      <div className="flex items-center justify-end gap-2"><span className="text-sm font-extrabold text-[#454b5c]">{allArrows.length-arrows.length}/{allArrows.length}</span><button onClick={onHint} className="grid h-11 w-11 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use hint"><ArrowUp size={24}/></button><button onClick={onOptions} className="sr-only" aria-label="Options"><Settings size={19}/></button></div>
     </div>
-    <div className="mt-2 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-[#707684]">{feedback || "Tap an arrow once to send it out"}</div>
-    <div className="mx-auto mt-3 flex w-full max-w-[430px] items-center justify-between"><div className="flex items-center gap-10"><button className="grid h-11 w-11 place-items-center rounded-full bg-[#d0d2d8] text-[#5b6377]" aria-label="Zoom out">⊖</button><button className="grid h-11 w-11 place-items-center rounded-full bg-[#d0d2d8] text-[#5b6377]" aria-label="Zoom in">⊕</button></div><div className="flex items-center gap-3"><button onClick={onHint} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use path hint"><span className="text-2xl">⌗</span><sup>{hints}</sup></button><button onClick={onHint} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use arrow hint"><Lightbulb size={25}/><sup>{hints}</sup></button></div></div>
+    <div className="mb-2 flex justify-center"><span className="rounded-full bg-[#8b8e95] px-4 py-1.5 text-sm font-bold text-white">◷ &nbsp; 02:53</span><span className="ml-3 self-center text-[11px] font-bold text-[#737987]">HINTS {hints}</span></div>
+    <div
+      className="arrow-board-viewport relative mx-auto my-auto w-full max-w-[430px] overflow-hidden rounded-[2px] bg-white"
+      style={{aspectRatio:puzzle.width+"/"+puzzle.height,touchAction:"none"}}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel}
+      aria-label="Puzzle board. Pinch to zoom and drag to move around."
+    >
+      {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}
+      <svg className="board h-full w-full" viewBox={"0 0 "+viewSize+" "+viewSize} role="group" aria-label="Independent arrow puzzle paths">
+        <defs><pattern id="dot-grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.15" fill="#b8bbc2"/></pattern></defs>
+        <rect width="100%" height="100%" fill="#ffffff"/><rect width="100%" height="100%" fill="url(#dot-grid)"/>
+        <g transform={"translate("+ (scaleOffset+pan.x*viewSize/430) +" "+(scaleOffset+pan.y*viewSize/430)+") scale("+zoom+")"}>
+          {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
+        </g>
+      </svg>
+      {zoom>1 && <button onClick={resetView} className="absolute right-2 top-2 rounded-full bg-[#596176]/90 px-3 py-1.5 text-xs font-bold text-white shadow" aria-label="Reset zoom"> {Math.round(zoom*100)}% · Reset </button>}
+    </div>
+    <div className="mt-2 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-[#707684]">{feedback || (zoom>1?"Drag to explore · Pinch to zoom":"Tap an arrow once · Pinch to zoom")}</div>
+    <div className="mx-auto mt-3 flex w-full max-w-[430px] items-center justify-end">
+      <div className="flex items-center gap-3">
+        <button onClick={onHint} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use path hint"><span className="text-2xl">⌗</span><sup>{hints}</sup></button>
+        <button onClick={onHint} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use arrow hint"><Lightbulb size={25}/><sup>{hints}</sup></button>
+      </div>
+    </div>
     <div className="mx-auto mt-2 h-1 w-full max-w-[430px] overflow-hidden rounded-full bg-[#d0d2d8]"><div className="h-full rounded-full bg-[#596176] transition-all duration-300" style={{width:`${(allArrows.length-arrows.length)/allArrows.length*100}%`}}/></div>
   </section>;
 }
-
 function ModalShell({children,onClose,title}:{children:React.ReactNode;onClose:()=>void;title:string}) { const celebration=title==="Level completed!"; return <div className={`fixed inset-0 z-50 flex items-end justify-center p-3 backdrop-blur-[2px] sm:items-center ${celebration?"celebration-overlay":"bg-slate-950/40"}`} onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div role="dialog" aria-modal="true" aria-label={title} className={`animate-pop max-h-[85vh] w-full overflow-y-auto p-6 shadow-2xl ${celebration?"max-w-md rounded-[28px] bg-white":"max-w-md rounded-[28px] bg-white"}`}><div className="mb-5 flex items-center justify-between"><h2 className="text-xl font-black text-[#18345b]">{title}</h2><button onClick={onClose} aria-label="Close dialog" className="rounded-full bg-slate-100 p-2"><X size={18}/></button></div>{children}</div></div>; }
