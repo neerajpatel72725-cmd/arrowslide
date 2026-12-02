@@ -52,7 +52,18 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>):
         const chosen = edgeOptions[Math.floor(random() * edgeOptions.length)];
         route.push(chosen.next);
         const last = route[route.length - 1], before = route[route.length - 2];
-        return { id, cells: route, direction: directionOf(before, last), color: DARK };
+        const outward = directionOf(before, last);
+        const inward: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
+        const exitDirection = inward[outward];
+        const [dr, dc] = VECTORS[exitDirection];
+        let r = last.r + dr, c = last.c + dc, isBlockedByEarlierArrow = false;
+        while (r >= 0 && r < SIZE && c >= 0 && c < SIZE) {
+          if (occupied.has(key({ r, c }))) { isBlockedByEarlierArrow = true; break; }
+          r += dr; c += dc;
+        }
+        // An inward exit ray can be blocked by an earlier arrow. Removing
+        // earlier arrows first guarantees every generated puzzle is solvable.
+        return { id, cells: route, direction: isBlockedByEarlierArrow ? exitDirection : outward, color: DARK };
       }
       const safe = options.filter(({ next }) =>
         next.r > 0 && next.r < SIZE - 1 && next.c > 0 && next.c < SIZE - 1);
