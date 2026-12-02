@@ -36,9 +36,6 @@ export function createPuzzle(level: number): Puzzle {
     const direction = tileRow % 2 === 0 ? 1 : -1;
     for (let tileColumn = 0; tileColumn < TILE_COLUMNS; tileColumn += 1) {
       const cells: Cell[] = [];
-      const startColumn = direction === 1
-        ? tileColumn * TILE_WIDTH
-        : (tileColumn + 1) * TILE_WIDTH - 1;
 
       for (let localRow = 0; localRow < TILE_HEIGHT; localRow += 1) {
         const leftToRight = (localRow % 2 === 0) === (direction === 1);
