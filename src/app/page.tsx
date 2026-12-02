@@ -22,11 +22,13 @@ function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; 
   const x = (last.c + .5) * 100, y = (last.r + .5) * 100;
   const color = blocked ? "#ef4444" : exiting ? "#3989ed" : "#1b3155";
   const head = `${x},${y} ${x-dx*22-dy*13},${y-dy*22+dx*13} ${x-dx*22+dy*13},${y-dy*22-dx*13}`;
-  return <g onClick={onClick} role="button" tabIndex={0} aria-label={`Move arrow ${arrow.id+1} toward ${arrow.direction}`} onKeyDown={e => { if(e.key==="Enter"||e.key===" ") {e.preventDefault();onClick();} }} style={{cursor:"pointer",transform: exiting ? "translate(0,0)" : undefined, animation: exiting ? "arrowOut .48s ease-in forwards" : undefined}}>
+  // Exit in the arrowhead direction; never send every arrow to one fixed corner.
+  const exitTransform = `translate(${dx * 900}px, ${dy * 900}px)`;
+  return <g onClick={onClick} role="button" tabIndex={0} aria-label={`Move arrow ${arrow.id+1} toward ${arrow.direction}`} onKeyDown={e => { if(e.key==="Enter"||e.key===" ") {e.preventDefault();onClick();} }} style={{cursor:"pointer",transform: exiting ? exitTransform : "translate(0px, 0px)",opacity:exiting?0:1,transition:exiting?"transform 480ms cubic-bezier(.18,.72,.2,1), opacity 360ms ease-out":"none"}}>
     <polyline points={points} fill="none" stroke="transparent" strokeWidth="42" strokeLinecap="round" strokeLinejoin="round" />
-    <polyline points={points} fill="none" stroke={color} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+    <polyline points={points} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
     <polygon points={head} fill={color} />
-    <circle cx={(arrow.cells[0].c+.5)*100} cy={(arrow.cells[0].r+.5)*100} r="3.5" fill={color} />
+    <circle cx={(arrow.cells[0].c+.5)*100} cy={(arrow.cells[0].r+.5)*100} r="3" fill={color} />
   </g>;
 }
 
@@ -111,12 +113,12 @@ export default function HomePage() {
     const others=arrows.filter(a=>a.id!==arrow.id);
     if(!isPathClear(arrow,others,puzzle.size)) {
       setBlockedId(arrow.id); setLives(v=>Math.max(0,v-1)); playTone(false);
-      if(prefs.vibration && typeof navigator!=="undefined" && "vibrate" in navigator) navigator.vibrate(120);
+      if(prefs.vibration && typeof navigator!=="undefined" && "vibrate" in navigator) { try { navigator.vibrate([70,35,110]); } catch { /* Haptics are optional. */ } }
       setFeedback("Path blocked — try another arrow");
       window.setTimeout(()=>{ setBlockedId(null); moveLockRef.current=false; if(lives<=1) setModal("lives"); },650);
       return;
     }
-    setExitingId(arrow.id); playTone(true); setFeedback("Nice work!");
+    setExitingId(arrow.id); playTone(true); if(prefs.vibration && typeof navigator!=="undefined" && "vibrate" in navigator) { try { navigator.vibrate(18); } catch { /* Haptics are optional. */ } } setFeedback("Nice work!");
     window.setTimeout(()=>{
       setRemaining(v=>v.filter(id=>id!==arrow.id)); setExitingId(null); setHintId(null); moveLockRef.current=false;
       if(isDailyGame) { setDailyDone(true); localStorage.setItem("arrowslide-daily-"+localDayKey(),"done"); }
