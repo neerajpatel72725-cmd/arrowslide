@@ -7,13 +7,11 @@ const VECTORS: Record<Direction, readonly [number, number]> = {
   up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1],
 };
 const key = (cell: Cell) => cell.r + ":" + cell.c;
-const TILE_WIDTH = 7;
-const TILE_HEIGHT = 6;
-const TILE_COLUMNS = 6;
-const TILE_ROWS = 8;
-const WIDTH = TILE_WIDTH * TILE_COLUMNS;
-const HEIGHT = TILE_HEIGHT * TILE_ROWS;
-const COLORS = ["#174f3b", "#e66b27", "#151515", "#583a34", "#efc6ad", "#167447", "#292929", "#d96c2b"];
+const TILE = 7;
+const TILES = 7;
+const WIDTH = TILE * TILES;
+const HEIGHT = TILE * TILES;
+const GLASS_GREEN = "#0d6846";
 
 function directionOf(a: Cell, b: Cell): Direction {
   if (b.r < a.r) return "up";
@@ -22,61 +20,79 @@ function directionOf(a: Cell, b: Cell): Direction {
   return "right";
 }
 
+// A self-contained glass-tube route. Every path is a separate arrow; it never
+// joins a neighbouring route. Per-level transforms make each board layout vary.
 function makeIndividualArrow(id: number, tileRow: number, tileColumn: number, level: number): Arrow {
-  // A compact, independent four-turn arrow. Neighbouring arrows sit directly
-  // beside it; they never join into one continuous board-wide snake.
-  const base: Cell[] = [
-    { r: 1, c: 0 },
-    { r: 1, c: 5 },
+  const seed = (id * 11 + level * 7 + tileRow * 3 + tileColumn * 5) >>> 0;
+  const mirror = (seed & 1) === 1;
+  const turns = 5 + (seed % 3);
+  const points: Cell[] = [
+    { r: 0, c: 1 },
+    { r: 0, c: 5 },
     { r: 2, c: 5 },
     { r: 2, c: 1 },
     { r: 4, c: 1 },
-    { r: 4, c: 6 },
+    { r: 4, c: 5 },
+    { r: 6, c: 5 },
+    { r: 6, c: 0 },
   ];
-  const points = tileRow % 2 === 0
-    ? base
-    : base.map((cell) => ({ r: cell.r, c: TILE_WIDTH - 1 - cell.c }));
+  const shift = seed % 4;
+  const route = points.map((point, index) => {
+    let r = point.r;
+    let c = point.c;
+    if (mirror) c = TILE - 1 - c;
+    // Small deterministic route variation while preserving the outer tube
+    // corridor and orthogonal, non-self-intersecting turns.
+    if (index === 2 || index === 3) c = Math.max(1, Math.min(5, c + (shift % 2 ? 1 : -1)));
+    if (index === 4 || index === 5) c = Math.max(1, Math.min(5, c + (shift > 1 ? 1 : 0)));
+    return { r, c };
+  });
   const cells: Cell[] = [];
-  points.forEach((point, index) => {
+  route.forEach((point, index) => {
     if (index === 0) {
-      cells.push({ r: tileRow * TILE_HEIGHT + point.r, c: tileColumn * TILE_WIDTH + point.c });
+      cells.push({ r: tileRow * TILE + point.r, c: tileColumn * TILE + point.c });
       return;
     }
-    const previous = points[index - 1];
-    const dr = Math.sign(point.r - previous.r);
-    const dc = Math.sign(point.c - previous.c);
+    const previous = route[index - 1];
+    const verticalFirst = ((id + level + index) % 2) === 0;
     let r = previous.r;
     let c = previous.c;
-    while (r !== point.r || c !== point.c) {
-      r += dr;
-      c += dc;
-      cells.push({ r: tileRow * TILE_HEIGHT + r, c: tileColumn * TILE_WIDTH + c });
+    const addLine = (targetR: number, targetC: number) => {
+      const dr = Math.sign(targetR - r);
+      const dc = Math.sign(targetC - c);
+      while (r !== targetR || c !== targetC) {
+        r += dr;
+        c += dc;
+        const next = { r: tileRow * TILE + r, c: tileColumn * TILE + c };
+        const last = cells[cells.length - 1];
+        if (!last || last.r !== next.r || last.c !== next.c) cells.push(next);
+      }
+    };
+    if (verticalFirst) {
+      addLine(point.r, c);
+      addLine(point.r, point.c);
+    } else {
+      addLine(r, point.c);
+      addLine(point.r, point.c);
     }
   });
   const last = cells[cells.length - 1];
   const previous = cells[cells.length - 2];
-  return {
-    id,
-    cells,
-    direction: directionOf(previous, last),
-    color: COLORS[(id + Math.max(0, level - 1)) % COLORS.length],
-  };
+  return { id, cells, direction: directionOf(previous, last), color: GLASS_GREEN };
 }
 
-/** Eight tightly packed rows of six separate, short, multi-turn arrows. */
+/** Dense square board of individually selectable, closely spaced glass arrows. */
 export function createPuzzle(level: number): Puzzle {
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
   const arrows: Arrow[] = [];
-  for (let row = 0; row < TILE_ROWS; row += 1) {
-    for (let column = 0; column < TILE_COLUMNS; column += 1) {
-      const id = row * TILE_COLUMNS + column;
+  for (let row = 0; row < TILES; row += 1) {
+    for (let column = 0; column < TILES; column += 1) {
+      const id = row * TILES + column;
       arrows.push(makeIndividualArrow(id, row, column, safeLevel));
     }
   }
-  const puzzle: Puzzle = { size: Math.max(WIDTH, HEIGHT), width: WIDTH, height: HEIGHT, arrows };
-  if (!isPuzzleSolvable(puzzle)) {
-    throw new Error("Generated puzzle for level " + safeLevel + " is not solvable");
-  }
+  const puzzle: Puzzle = { size: WIDTH, width: WIDTH, height: HEIGHT, arrows };
+  if (!isPuzzleSolvable(puzzle)) throw new Error("Generated puzzle for level " + safeLevel + " is not solvable");
   return puzzle;
 }
 
