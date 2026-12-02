@@ -38,6 +38,7 @@ for (let level = 1; level <= 1000; level++) {
     assert.ok(last.r===0||last.r===31||last.c===0||last.c===31,"arrow tip should reach board edge");
     assert.ok(["up","down","left","right"].includes(arrow.direction),"arrowhead must have a valid direction");
   }
+  const initiallyBlocked=puzzle.arrows.filter(a=>!isPathClear(a,puzzle.arrows.filter(x=>x.id!==a.id),32,32)).length;
   assert.ok(initiallyBlocked>0,"each level should contain at least one blocked arrow");
   const order=requireSolvableOrder(puzzle);
   assert.equal(order.length,puzzle.arrows.length);
