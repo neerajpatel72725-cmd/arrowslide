@@ -14,7 +14,34 @@ export function createPuzzle(level: number): Puzzle {
   ];
   const dirs: Arrow["direction"][] = ["down","left","down","right","down","left"];
   const count = Math.min(4 + Math.floor(Math.max(1,level) / 3), shapes.length);
-  const arrows = shapes.slice(0,count).map((cells,id) => ({ id, cells, direction: dirs[id] }));
+  // Rotate and mirror the verified base layout by level so later levels do not
+  // present the exact same board orientation. These transforms preserve solvability.
+  const levelNumber = Math.max(1, Math.floor(level));
+  const rotations = levelNumber % 4;
+  const mirrored = Math.floor(levelNumber / 4) % 2 === 1;
+  const rotateDirection = (direction: Arrow["direction"]): Arrow["direction"] => {
+    const order: Arrow["direction"][] = ["up", "right", "down", "left"];
+    return order[(order.indexOf(direction) + rotations) % 4];
+  };
+  const arrows = shapes.slice(0,count).map((cells,id) => {
+    let direction = dirs[id];
+    const transformed = cells.map(({r,c}) => {
+      let row = r, col = c;
+      if (mirrored) {
+        col = 6 - col;
+        if (direction === "left") direction = "right";
+        else if (direction === "right") direction = "left";
+      }
+      for (let turn = 0; turn < rotations; turn++) {
+        const nextRow = col;
+        const nextCol = 6 - row;
+        row = nextRow;
+        col = nextCol;
+      }
+      return {r:row,c:col};
+    });
+    return { id, cells: transformed, direction: rotateDirection(direction) };
+  });
   const puzzle = { size: 7, arrows };
   return isPuzzleSolvable(puzzle) ? puzzle : { size: 7, arrows: arrows.slice(0,4) };
 }
