@@ -40,7 +40,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
     if (occupied.has(key(route[0]))) continue;
     const own = new Set<string>([key(route[0])]);
     let previous: Direction | null = null;
-    const targetLength = 8 + Math.floor(random() * 11);
+    const targetLength = 4 + Math.floor(random() * 3);
     for (let step = 0; step < targetLength + 18; step++) {
       const current = route[route.length - 1];
       const options = directions.map((dir) => {
@@ -49,7 +49,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
       }).filter(({ next }) => inside(next) && !occupied.has(key(next)) && !own.has(key(next)));
       const edgeOptions = options.filter(({ next }) =>
         (next.r === 0 || next.r === HEIGHT - 1 || next.c === 0 || next.c === WIDTH - 1));
-      if (route.length >= targetLength && edgeOptions.length && turnsIn(route) >= 2 && random() < 0.82) {
+      if (route.length >= targetLength && edgeOptions.length && turnsIn(route) >= 1 && random() < 0.82) {
         const chosen = edgeOptions[Math.floor(random() * edgeOptions.length)];
         route.push(chosen.next);
         const last = route[route.length - 1], before = route[route.length - 2];
@@ -88,7 +88,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
 export function createPuzzle(level: number): Puzzle {
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
   const random = mulberry32((safeLevel * 0x9E3779B1) >>> 0);
-  const count = Math.min(150, 22 + Math.floor(Math.min(safeLevel - 1, 80) * 1.45));
+  const count = Math.min(120, 5 + Math.floor(Math.min(safeLevel - 1, 80) * 1.15));
   const occupied = new Set<string>();
     const arrows: Arrow[] = [];
   // Fill the board evenly: choose a start cell from one of the least-used
@@ -114,6 +114,11 @@ export function createPuzzle(level: number): Puzzle {
     let candidate: Arrow | null = null;
     for (let retry = 0; retry < 8 && !candidate; retry++) candidate = makeCandidate(id, random, occupied, pickBalancedStart());
     if (!candidate) break;
+    // Tutorial levels 1–5 stay genuinely easy: each new tube is rejected
+    // if it blocks the straight exit ray of any arrow already on the board.
+    if (safeLevel <= 5 && arrows.some((existing) =>
+      !isPathClear(existing, [...arrows.filter((item) => item.id !== existing.id), candidate!], WIDTH, HEIGHT)
+    )) continue;
     candidate.cells.forEach((cell) => {
       occupied.add(key(cell));
       const rr = Math.min(regionRows-1, Math.floor(cell.r * regionRows / HEIGHT));
@@ -123,7 +128,7 @@ export function createPuzzle(level: number): Puzzle {
     arrows.push(candidate);
   }
   const puzzle: Puzzle = { size: Math.max(WIDTH, HEIGHT), width: WIDTH, height: HEIGHT, arrows };
-  if (arrows.length < Math.min(12, count) || !isPuzzleSolvable(puzzle)) {
+  if (arrows.length < Math.min(3, count) || !isPuzzleSolvable(puzzle)) {
     throw new Error("Could not generate a valid puzzle for level " + safeLevel);
   }
   return puzzle;
