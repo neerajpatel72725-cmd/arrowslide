@@ -25,26 +25,21 @@ function directionOf(a: Cell, b: Cell): Direction {
 function makeIndividualArrow(id: number, tileRow: number, tileColumn: number, level: number): Arrow {
   const seed = (id * 11 + level * 7 + tileRow * 3 + tileColumn * 5) >>> 0;
   const mirror = (seed & 1) === 1;
-  const turns = 5 + (seed % 3);
-  const points: Cell[] = [
-    { r: 0, c: 1 },
-    { r: 0, c: 5 },
-    { r: 2, c: 5 },
-    { r: 2, c: 1 },
-    { r: 4, c: 1 },
-    { r: 4, c: 5 },
-    { r: 6, c: 5 },
-    { r: 6, c: 0 },
+  const rotations = seed % 4;
+  const template: Cell[] = [
+    { r: 0, c: 1 }, { r: 0, c: 5 }, { r: 2, c: 5 },
+    { r: 2, c: 1 }, { r: 4, c: 1 }, { r: 4, c: 5 },
+    { r: 6, c: 5 }, { r: 6, c: 0 },
   ];
-  const shift = seed % 4;
-  const route = points.map((point, index) => {
+  const route = template.map((point) => {
     let r = point.r;
-    let c = point.c;
-    if (mirror) c = TILE - 1 - c;
-    // Small deterministic route variation while preserving the outer tube
-    // corridor and orthogonal, non-self-intersecting turns.
-    if (index === 2 || index === 3) c = Math.max(1, Math.min(5, c + (shift % 2 ? 1 : -1)));
-    if (index === 4 || index === 5) c = Math.max(1, Math.min(5, c + (shift > 1 ? 1 : 0)));
+    let c = mirror ? TILE - 1 - point.c : point.c;
+    for (let turn = 0; turn < rotations; turn += 1) {
+      const nextR = c;
+      const nextC = TILE - 1 - r;
+      r = nextR;
+      c = nextC;
+    }
     return { r, c };
   });
   const cells: Cell[] = [];
@@ -54,26 +49,12 @@ function makeIndividualArrow(id: number, tileRow: number, tileColumn: number, le
       return;
     }
     const previous = route[index - 1];
-    const verticalFirst = ((id + level + index) % 2) === 0;
     let r = previous.r;
     let c = previous.c;
-    const addLine = (targetR: number, targetC: number) => {
-      const dr = Math.sign(targetR - r);
-      const dc = Math.sign(targetC - c);
-      while (r !== targetR || c !== targetC) {
-        r += dr;
-        c += dc;
-        const next = { r: tileRow * TILE + r, c: tileColumn * TILE + c };
-        const last = cells[cells.length - 1];
-        if (!last || last.r !== next.r || last.c !== next.c) cells.push(next);
-      }
-    };
-    if (verticalFirst) {
-      addLine(point.r, c);
-      addLine(point.r, point.c);
-    } else {
-      addLine(r, point.c);
-      addLine(point.r, point.c);
+    while (r !== point.r || c !== point.c) {
+      if (r !== point.r) r += Math.sign(point.r - r);
+      else c += Math.sign(point.c - c);
+      cells.push({ r: tileRow * TILE + r, c: tileColumn * TILE + c });
     }
   });
   const last = cells[cells.length - 1];
