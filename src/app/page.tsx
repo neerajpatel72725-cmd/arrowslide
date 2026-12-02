@@ -216,7 +216,7 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
       const next=clampZoom(g.zoom*distance/Math.max(1,g.distance));
       setZoom(next);
       const rect=event.currentTarget.getBoundingClientRect();
-      const maxX=(next-1)*rect.width*.46, maxY=(next-1)*rect.height*.46;
+      const maxX=Math.max(0,(next-1)*rect.width*.46), maxY=Math.max(0,(next-1)*rect.height*.46);
       setPan({x:Math.max(-maxX,Math.min(maxX,g.panX)),y:Math.max(-maxY,Math.min(maxY,g.panY))});
     } else if(pts.length===1 && g?.mode==="pan"){
       const rect=event.currentTarget.getBoundingClientRect();
@@ -236,14 +236,14 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     }
   };
   const onWheel=(event:React.WheelEvent<HTMLDivElement>)=>{
-    if(!event.ctrlKey && Math.abs(event.deltaY)<1) return;
+    if(!event.ctrlKey) return;
     event.preventDefault();
     const next=clampZoom(zoom*(event.deltaY<0?1.12:.89));
     setZoom(next);
-    if(next===1) setPan({x:0,y:0});
+    if(next<=0.88) setPan({x:0,y:0});
   };
-  const spacing=14, viewSize=puzzle.width*spacing;
-  const scaleOffset=(1-zoom)*viewSize/2;
+  const spacing=14, viewSize=puzzle.width*spacing, viewHeight=puzzle.height*spacing, boardPadding=10;
+  const scaleOffsetX=(1-zoom)*viewSize/2, scaleOffsetY=(1-zoom)*viewHeight/2;
   return <section className="game-panel mx-auto flex min-h-[calc(100svh-8px)] max-w-[520px] flex-col rounded-none border-0 bg-[#e1e2e5] px-3 pb-5 pt-2 shadow-none sm:p-4">
     <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center px-1">
       <div className="flex items-center gap-2">
