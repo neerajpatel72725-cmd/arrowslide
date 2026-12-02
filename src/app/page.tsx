@@ -14,7 +14,7 @@ const DEFAULT_PREFS: Preferences = { sounds: true, vibration: true, autoLock: fa
 const localDayKey = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 
 function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; blocked: boolean; onClick: () => void; exiting: boolean }) {
-  const spacing = 11;
+  const spacing = 13;
   const points = arrow.cells.map((cell) => (cell.c + .5) * spacing + "," + (cell.r + .5) * spacing).join(" ");
   const last = arrow.cells[arrow.cells.length - 1];
   const vectors = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
@@ -36,7 +36,7 @@ function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; 
     style={{ cursor: "pointer", pointerEvents: exiting ? "none" : "auto", transform: exiting ? exitTransform : "translate(0px, 0px)", opacity: exiting ? 0 : 1, transition: exiting ? "transform 620ms cubic-bezier(.18,.72,.18,1), opacity 540ms ease-out" : "none" }}
   >
     <polyline points={points} fill="none" stroke="transparent" strokeWidth="25" strokeLinecap="round" strokeLinejoin="round" />
-    <polyline points={points} fill="none" stroke={tube} strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="round" />
+    <polyline points={points} fill="none" stroke={tube} strokeWidth="3.4" strokeLinecap="square" strokeLinejoin="round" />
     <polygon points={head} fill={tube} />
   </g>;
 }
@@ -243,7 +243,7 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     setZoom(next);
     if(next<=FIT_ZOOM) setPan({x:0,y:0});
   };
-  const spacing=11, viewSize=puzzle.width*spacing, viewHeight=puzzle.height*spacing, boardPadding=12;
+  const spacing=13; const usedCells=allArrows.flatMap(a=>a.cells); const minR=Math.max(0,Math.min(...usedCells.map(cell=>cell.r))-2); const maxR=Math.min(puzzle.height-1,Math.max(...usedCells.map(cell=>cell.r))+2); const minC=Math.max(0,Math.min(...usedCells.map(cell=>cell.c))-2); const maxC=Math.min(puzzle.width-1,Math.max(...usedCells.map(cell=>cell.c))+2); const viewSize=(maxC-minC+1)*spacing, viewHeight=(maxR-minR+1)*spacing, boardPadding=10;
   const scaleOffsetX=(1-zoom)*viewSize/2, scaleOffsetY=(1-zoom)*viewHeight/2;
   return <section className="game-panel mx-auto flex min-h-[calc(100svh-8px)] max-w-[520px] flex-col rounded-none border-0 bg-[#e1e2e5] px-3 pb-5 pt-2 shadow-none sm:p-4">
     <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center px-1">
@@ -256,16 +256,16 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     </div>
     <div className="mb-2 flex justify-center"><span className="rounded-full bg-[#8b8e95] px-4 py-1.5 text-sm font-bold text-white">◷ &nbsp; 02:53</span><span className="ml-3 self-center text-[11px] font-bold text-[#737987]">HINTS {hints}</span></div>
     <div
-      className="arrow-board-viewport relative mx-auto my-auto w-full max-w-[430px] max-h-[min(74svh,780px)] overflow-hidden rounded-[2px] bg-white"
-      style={{aspectRatio:puzzle.width+"/"+puzzle.height,touchAction:"none",overscrollBehavior:"contain"}}
+      className="arrow-board-viewport relative mx-auto my-auto w-full max-w-[430px] max-h-[min(68svh,680px)] overflow-hidden rounded-[2px] bg-white"
+      style={{aspectRatio:(maxC-minC+1)+"/"+(maxR-minR+1),touchAction:"none",overscrollBehavior:"contain"}}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel}
       aria-label="Puzzle board. Pinch to zoom and drag to move around."
     >
       {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}
-      <svg className="board h-full w-full" viewBox={(-boardPadding)+" "+(-boardPadding)+" "+(viewSize+boardPadding*2)+" "+(viewHeight+boardPadding*2)} role="group" aria-label="Independent arrow puzzle paths">
-        <defs><pattern id="dot-grid" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="5.5" cy="5.5" r=".9" fill="#d5cfc9"/></pattern></defs>
+      <svg className="board h-full w-full" viewBox={(minC*spacing-boardPadding)+" "+(minR*spacing-boardPadding)+" "+(viewSize+boardPadding*2)+" "+(viewHeight+boardPadding*2)} role="group" aria-label="Independent arrow puzzle paths">
+        <defs><pattern id="dot-grid" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="6.5" cy="6.5" r="1" fill="#d5cfc9"/></pattern></defs>
         <rect width="100%" height="100%" fill="#fffaf5"/><rect width="100%" height="100%" fill="url(#dot-grid)"/>
-        <g transform={"translate("+ (boardPadding+scaleOffsetX+pan.x*viewSize/430) +" "+(boardPadding+scaleOffsetY+pan.y*viewHeight/430)+") scale("+zoom+")"}>
+        <g transform={"translate("+ (boardPadding-minC*spacing+scaleOffsetX+pan.x*viewSize/430) +" "+(boardPadding-minR*spacing+scaleOffsetY+pan.y*viewHeight/430)+") scale("+zoom+")"}>
           {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
         </g>
       </svg>
