@@ -4,16 +4,18 @@ export type Puzzle = { size: number; arrows: Arrow[] };
 const VECTORS = { up: [-1,0], down: [1,0], left: [0,-1], right: [0,1] } as const;
 const key = (p: Cell): string => p.r + ":" + p.c;
 export function createPuzzle(level: number): Puzzle {
+  // Longer, clean orthogonal snakes with arrowheads ending at board edges.
+  // Every head points out of the board, so each generated puzzle has a safe
+  // removal sequence and never starts in an unavoidable deadlock.
   const shapes: Cell[][] = [
-    [{r:0,c:0},{r:0,c:1},{r:1,c:1}],
-    [{r:0,c:5},{r:1,c:5},{r:1,c:4}],
-    [{r:3,c:2},{r:3,c:3},{r:4,c:3}],
-    [{r:5,c:0},{r:4,c:0},{r:4,c:1}],
-    [{r:5,c:5},{r:5,c:4},{r:6,c:4}],
-    [{r:2,c:6},{r:3,c:6},{r:3,c:5}]
+    [{r:2,c:0},{r:2,c:1},{r:1,c:1},{r:1,c:0},{r:0,c:0}],
+    [{r:0,c:4},{r:0,c:5},{r:1,c:5},{r:1,c:4},{r:2,c:4},{r:2,c:5},{r:2,c:6}],
+    [{r:0,c:2},{r:0,c:3},{r:1,c:3},{r:1,c:2},{r:2,c:2},{r:3,c:2},{r:4,c:2},{r:5,c:2},{r:6,c:2}],
+    [{r:3,c:4},{r:3,c:3},{r:4,c:3},{r:4,c:4},{r:5,c:4},{r:5,c:5},{r:6,c:5},{r:6,c:6}],
+    [{r:3,c:0},{r:4,c:0},{r:4,c:1},{r:5,c:1},{r:5,c:0},{r:6,c:0}]
   ];
-  const dirs: Arrow["direction"][] = ["down","left","down","right","down","left"];
-  const count = Math.min(4 + Math.floor(Math.max(1,level) / 3), shapes.length);
+  const dirs: Arrow["direction"][] = ["up","right","down","right","down"];
+  const count = Math.min(3 + Math.floor(Math.max(1,level) / 2), shapes.length);
   // Rotate and mirror the verified base layout by level so later levels do not
   // present the exact same board orientation. These transforms preserve solvability.
   const levelNumber = Math.max(1, Math.floor(level));
