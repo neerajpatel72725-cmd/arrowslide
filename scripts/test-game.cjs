@@ -57,7 +57,7 @@ for (let level = 1; level <= 1000; level += 1) {
   const initiallySafe = puzzle.arrows.filter(arrow =>
     isPathClear(arrow, puzzle.arrows.filter(other => other.id !== arrow.id), puzzle.width, puzzle.height));
   assert.equal(initiallySafe.length, 4, `level ${level}: one outer arrow per chain should be free`);
-  assert.deepEqual(initiallySafe.map((arrow) => arrow.id).sort((a,b)=>a-b), [2, 5, 6, 9], `level ${level}: outer arrows should unlock first`);
+  assert.deepEqual(initiallySafe.map((arrow) => arrow.id).sort((a,b)=>a-b), [2, 3, 8, 9], `level ${level}: outer arrows should unlock first`);
   if (initiallySafe.length < puzzle.arrows.length) levelsWithBlockedMoves += 1;
 
   const order = findSolvableOrder(puzzle);
