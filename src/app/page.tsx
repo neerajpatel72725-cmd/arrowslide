@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Settings, Home, CalendarDays, UserRound, Heart, Lightbulb, Volume2, VolumeX, Vibrate, ShieldCheck, HelpCircle, Info, X, RotateCcw, Trophy, Sparkles, ChevronRight, Clock3, Moon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Settings, Home, CalendarDays, UserRound, Heart, Lightbulb, Volume2, Vibrate, ShieldCheck, HelpCircle, Info, X, RotateCcw, Trophy, Sparkles, ChevronRight, Moon } from "lucide-react";
 import { Arrow as PuzzleArrow, createPuzzle, isPathClear } from "@/lib/game";
 
 type Tab = "main" | "daily" | "me";
@@ -13,7 +13,7 @@ const GAME_KEY = "arrowslide-progress-v1";
 const DEFAULT_PREFS: Preferences = { sounds: true, vibration: true, autoLock: false };
 const cellKey = (r:number,c:number) => r + ":" + c;
 
-function ArrowShape({ arrow, size, blocked, onClick, exiting }: { arrow: PuzzleArrow; size: number; blocked: boolean; onClick: () => void; exiting: boolean }) {
+function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; blocked: boolean; onClick: () => void; exiting: boolean }) {
   const points = arrow.cells.map(p => `${(p.c + .5) * 100},${(p.r + .5) * 100}`).join(" ");
   const last = arrow.cells[arrow.cells.length - 1];
   const vectors = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] } as const;
@@ -185,7 +185,7 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     <div className={`relative mx-auto aspect-square w-full max-w-[510px] overflow-hidden rounded-2xl bg-[#f6f9fd] p-2 ${blockedId!==null?"ring-4 ring-rose-200":""}`} style={{animation:blockedId!==null?"pulseRed .5s ease":undefined}}>
       <svg className="board h-full w-full" viewBox="0 0 700 700" role="group" aria-label="Arrow puzzle board">
         {Array.from({length:puzzle.size},(_,r)=>Array.from({length:puzzle.size},(_,c)=><circle key={cellKey(r,c)} cx={(c+.5)*100} cy={(r+.5)*100} r="5" fill={cells.has(cellKey(r,c))?"#d6e1ef":"#dce5ef"}/>))}
-        {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} size={puzzle.size} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
+        {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
       </svg>
     </div>
     <div className="mt-4 flex min-h-7 items-center justify-center text-center text-sm font-semibold text-slate-500">{feedback || "Find an arrow with a clear exit path."}</div>
