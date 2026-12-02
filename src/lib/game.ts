@@ -96,17 +96,17 @@ export function isPathClear(arrow: Arrow, others: Arrow[], width: number, height
 }
 
 export function findSolvableOrder(puzzle: Puzzle): number[] | null {
-  const fullMask = (1 << puzzle.arrows.length) - 1;
-  const failed = new Set<number>();
-  const search = (mask: number): number[] | null => {
+  const fullMask = (1n << BigInt(puzzle.arrows.length)) - 1n;
+  const failed = new Set<bigint>();
+  const search = (mask: bigint): number[] | null => {
     if (mask === fullMask) return [];
     if (failed.has(mask)) return null;
-    const remaining = puzzle.arrows.filter((_, index) => (mask & (1 << index)) === 0);
+    const remaining = puzzle.arrows.filter((_, index) => (mask & (1n << BigInt(index))) === 0n);
     for (const arrow of remaining) {
       const others = remaining.filter((other) => other.id !== arrow.id);
       if (!isPathClear(arrow, others, puzzle.width, puzzle.height)) continue;
       const index = puzzle.arrows.findIndex((item) => item.id === arrow.id);
-      const tail = search(mask | (1 << index));
+      const tail = search(mask | (1n << BigInt(index)));
       if (tail) return [arrow.id, ...tail];
     }
     failed.add(mask);
