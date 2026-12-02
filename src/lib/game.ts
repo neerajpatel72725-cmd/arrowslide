@@ -26,7 +26,9 @@ const BASE_PATHS: Cell[][] = [
   // D: clear at the start; its body blocks B and C.
   [{r:4,c:4},{r:3,c:4},{r:3,c:5},{r:4,c:5},{r:5,c:5}],
   // E: an independent long route.
-  [{r:4,c:0},{r:5,c:0},{r:5,c:1},{r:4,c:1},{r:4,c:2},{r:5,c:2},{r:6,c:2}]
+  [{r:4,c:0},{r:5,c:0},{r:5,c:1},{r:4,c:1},{r:4,c:2},{r:5,c:2},{r:6,c:2}],
+  // F: a lower route whose left exit is blocked by E until E is cleared.
+  [{r:4,c:3},{r:5,c:3},{r:5,c:4},{r:6,c:4},{r:6,c:3}]
 ];
 
 function directionFromLastSegment(cells: Cell[]): Direction {
@@ -54,7 +56,7 @@ export function createPuzzle(level: number): Puzzle {
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
   const rotations = Math.floor((safeLevel - 1) / 2) % 4;
   const mirrored = Math.floor((safeLevel - 1) / 8) % 2 === 1;
-  const count = safeLevel >= 3 ? BASE_PATHS.length : 4;
+  const count = safeLevel >= 4 ? BASE_PATHS.length : safeLevel >= 3 ? 5 : 4;
   const arrows: Arrow[] = BASE_PATHS.slice(0, count).map((path, id) => {
     const cells = path.map(cell => transformCell(cell, rotations, mirrored, BASE_SIZE));
     return { id, cells, direction: directionFromLastSegment(cells) };
