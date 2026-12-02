@@ -70,3 +70,15 @@ body:has(.game-panel) { background:#e1e2e5; }
 .board g[role="button"]:focus,.board g[role="button"]:focus-visible { outline:none !important; }
 .board g[role="button"]:active polyline:not([stroke="transparent"]) { filter:drop-shadow(0 0 2px #69758e); }
 .game-panel button { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+
+/* Touch-first board viewport: gestures are handled by the puzzle surface. */
+.arrow-board-viewport { isolation:isolate; contain:layout paint; box-shadow:0 8px 26px #27344a0b; }
+.arrow-board-viewport svg { display:block; user-select:none; -webkit-user-select:none; }
+.arrow-board-viewport g[role="button"] { -webkit-user-select:none; user-select:none; }
+@media (max-height:760px) {
+  .game-panel { min-height:calc(100svh - 8px); }
+  .arrow-board-viewport { max-width:min(430px,56svh); }
+}
+@media (min-height:761px) {
+  .arrow-board-viewport { max-width:min(430px,60svh); }
+}
