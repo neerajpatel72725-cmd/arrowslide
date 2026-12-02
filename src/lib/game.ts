@@ -26,14 +26,15 @@ export function createPuzzle(level: number): Puzzle {
     return order[(order.indexOf(direction) + rotations) % 4];
   };
   const arrows = shapes.slice(0,count).map((cells,id) => {
+    // Transform the heading once per arrow (not once per cell).
     let direction = dirs[id];
+    if (mirrored) {
+      if (direction === "left") direction = "right";
+      else if (direction === "right") direction = "left";
+    }
     const transformed = cells.map(({r,c}) => {
       let row = r, col = c;
-      if (mirrored) {
-        col = 6 - col;
-        if (direction === "left") direction = "right";
-        else if (direction === "right") direction = "left";
-      }
+      if (mirrored) col = 6 - col;
       for (let turn = 0; turn < rotations; turn++) {
         const nextRow = col;
         const nextCol = 6 - row;
