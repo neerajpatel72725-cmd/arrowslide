@@ -14,19 +14,33 @@ const DEFAULT_PREFS: Preferences = { sounds: true, vibration: true, autoLock: fa
 const localDayKey = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 
 function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; blocked: boolean; onClick: () => void; exiting: boolean }) {
-  const spacing=40;
-  const points=arrow.cells.map(p=>((p.c+.5)*spacing)+","+((p.r+.5)*spacing)).join(" ");
-  const last=arrow.cells[arrow.cells.length-1];
-  const vectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]} as const;
-  const [dx,dy]=vectors[arrow.direction]; const x=(last.c+.5)*spacing,y=(last.r+.5)*spacing;
-  const color=blocked?"#ef4444":exiting?"#3989ed":arrow.color;
-  const head=x+","+y+" "+(x-dx*22-dy*13)+","+(y-dy*22+dx*13)+" "+(x-dx*22+dy*13)+","+(y-dy*22-dx*13);
-  const exitTransform="translate("+(dx*1100)+"px, "+(dy*1100)+"px)";
-  return <g onClick={onClick} role="button" tabIndex={0} aria-label={"Move arrow "+(arrow.id+1)+" toward "+arrow.direction} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onClick();}}} className={exiting?"snake-moving":""} style={{cursor:"pointer",transform:exiting?exitTransform:"translate(0px, 0px)",opacity:exiting?0:1,transition:exiting?"transform 850ms cubic-bezier(.2,.72,.15,1), opacity 700ms ease-out":"none"}}>
-    <polyline points={points} fill="none" stroke="transparent" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round"/>
-    <polyline className="snake-body" points={points} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
-    <polyline className="snake-scales" points={points} fill="none" stroke="#ffffff" strokeOpacity=".42" strokeWidth="2" strokeDasharray="3 17" strokeLinecap="round"/>
-    <polygon points={head} fill={color}/>
+  const spacing = 40;
+  const points = arrow.cells.map((cell) => (cell.c + 0.5) * spacing + "," + (cell.r + 0.5) * spacing).join(" ");
+  const last = arrow.cells[arrow.cells.length - 1];
+  const vectors = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
+  const [dx, dy] = vectors[arrow.direction];
+  const x = (last.c + 0.5) * spacing;
+  const y = (last.r + 0.5) * spacing;
+  const color = blocked ? "#e53935" : exiting ? "#3989ed" : arrow.color;
+  const tip = [x + dx * 16, y + dy * 16];
+  const baseX = x - dx * 2;
+  const baseY = y - dy * 2;
+  const wingA = [baseX - dy * 8, baseY + dx * 8];
+  const wingB = [baseX + dy * 8, baseY - dx * 8];
+  const head = tip.join(",") + " " + wingA.join(",") + " " + wingB.join(",");
+  const exitTransform = "translate(" + dx * 1700 + "px, " + dy * 1700 + "px)";
+  return <g
+    onClick={onClick}
+    role="button"
+    tabIndex={0}
+    aria-label={"Move arrow " + (arrow.id + 1) + " toward " + arrow.direction}
+    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onClick(); } }}
+    style={{ cursor: "pointer", transform: exiting ? exitTransform : "translate(0px, 0px)", opacity: exiting ? 0 : 1, transition: exiting ? "transform 900ms cubic-bezier(.18,.72,.18,1), opacity 780ms ease-out" : "none" }}
+  >
+    <polyline points={points} fill="none" stroke="transparent" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" />
+    <polyline points={points} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    <polyline points={points} fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" opacity=".9" />
+    <polygon points={head} fill={color} />
   </g>;
 }
 
@@ -183,8 +197,8 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
         {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
       </svg>
     </div>
-    <div className="mt-1 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-slate-400">{feedback || "Tap a snake arrow — watch it slither out!"}</div>
-    <div className="mx-auto mt-1 flex max-w-[390px] items-center justify-between text-[10px] text-slate-300"><span>{allArrows.length-arrows.length} / {allArrows.length} arrows cleared</span><span>Tap a snake to slither it out</span></div>
+    <div className="mt-1 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-slate-400">{feedback || "Tap an arrow to clear its path"}</div>
+    <div className="mx-auto mt-1 flex max-w-[390px] items-center justify-between text-[10px] text-slate-300"><span>{allArrows.length-arrows.length} / {allArrows.length} arrows cleared</span><span>Tap an arrow to move it out</span></div>
     <div className="mx-auto mt-2 h-1 max-w-[390px] overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500 transition-all duration-300" style={{width:`${(allArrows.length-arrows.length)/allArrows.length*100}%`}}/></div>
   </section>;
 }
