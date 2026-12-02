@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Settings, Home, CalendarDays, UserRound, Heart, 
 import { Arrow as PuzzleArrow, createPuzzle, isPathClear } from "@/lib/game";
 
 type Tab = "main" | "daily" | "me";
-type Modal = "options" | "settings" | "help" | "about" | "privacy" | "preferences" | "removeAds" | "reward" | "complete" | "lives" | null;
+type Modal = "options" | "settings" | "help" | "about" | "privacy" | "preferences" | "terms" | "removeAds" | "reward" | "complete" | "lives" | null;
 type Preferences = { sounds: boolean; vibration: boolean; autoLock: boolean };
 const PREF_KEY = "arrowslide-preferences-v1";
 const STATS_KEY = "arrowslide-stats-v1";
