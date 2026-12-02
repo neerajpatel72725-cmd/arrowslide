@@ -46,11 +46,12 @@ export default function HomePage() {
   const [rewardReady,setRewardReady] = useState(false);
   const [hintId,setHintId] = useState<number|null>(null);
   const [mounted,setMounted] = useState(false);
+  const [gameActive,setGameActive] = useState(false);
   const audioRef = useRef<AudioContext|null>(null);
   const puzzle = useMemo(() => createPuzzle(level),[level]);
   const arrows = puzzle.arrows.filter(a => remaining.includes(a.id));
   const busy = blockedId !== null || exitingId !== null;
-  const completed = mounted && remaining.length === 0;
+  const completed = mounted && gameActive && remaining.length === 0;
 
   useEffect(() => {
     setMounted(true);
@@ -98,9 +99,9 @@ export default function HomePage() {
     } catch { /* Audio is a progressive enhancement. */ }
   },[prefs.sounds]);
 
-  const restart = () => { setRemaining([]); setBlockedId(null); setExitingId(null); setLives(3); setHints(3); setModal(null); setHintId(null); };
-  const startLevel = (next:number) => { setLevel(next); setRemaining(createPuzzle(next).arrows.map(a=>a.id)); setLives(3); setHints(3); setBlockedId(null); setExitingId(null); setModal(null); setFeedback(""); setTab("main"); };
-  const begin = (daily=false) => { if(daily) { setTab("daily"); setLevel(1+(new Date().getDate()%4)); } setRemaining(createPuzzle(daily ? 1+(new Date().getDate()%4) : level).arrows.map(a=>a.id)); setLives(3); setHints(3); setModal(null); };
+  const restart = () => { setGameActive(true); setRemaining(createPuzzle(level).arrows.map(a=>a.id)); setBlockedId(null); setExitingId(null); setLives(3); setHints(3); setModal(null); setHintId(null); };
+  const startLevel = (next:number) => { setGameActive(true); setLevel(next); setRemaining(createPuzzle(next).arrows.map(a=>a.id)); setLives(3); setHints(3); setBlockedId(null); setExitingId(null); setModal(null); setFeedback(""); setTab("main"); };
+  const begin = (daily=false) => { setGameActive(true); setTab("main"); if(daily) { setLevel(1+(new Date().getDate()%4)); } setRemaining(createPuzzle(daily ? 1+(new Date().getDate()%4) : level).arrows.map(a=>a.id)); setLives(3); setHints(3); setModal(null); };
   const moveArrow = (arrow:PuzzleArrow) => {
     if(busy || modal || !remaining.includes(arrow.id)) return;
     const others=arrows.filter(a=>a.id!==arrow.id);
@@ -154,7 +155,7 @@ export default function HomePage() {
       {tab==="main" && <section className="mt-8 flex items-center justify-between px-2"><div><p className="text-sm font-bold text-slate-800">Ready when you are</p><p className="mt-1 text-xs text-slate-500">No rush. Think one move ahead.</p></div><span className="rounded-full bg-white px-3 py-2 text-xs font-bold text-slate-500 shadow-sm">✦ Free to play</span></section>}
     </div>
 
-    {tab==="main" && remaining.length>0 && <div className="relative z-10 mx-auto mt-8 max-w-5xl px-4"><GameBoard level={level} puzzle={puzzle} arrows={arrows} blockedId={blockedId} exitingId={exitingId} hintId={hintId} onArrow={moveArrow} lives={lives} hints={hints} feedback={feedback} onBack={()=>setRemaining([])} onHint={useHint} onOptions={()=>openModal("options")}/></div>}
+    {gameActive && tab==="main" && <div className="relative z-10 mx-auto mt-8 max-w-5xl px-4"><GameBoard level={level} puzzle={puzzle} arrows={arrows} blockedId={blockedId} exitingId={exitingId} hintId={hintId} onArrow={moveArrow} lives={lives} hints={hints} feedback={feedback} onBack={()=>{setRemaining([]);setGameActive(false);setModal(null);}} onHint={useHint} onOptions={()=>openModal("options")}/></div>}
 
     <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200/80 bg-white/95 px-4 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 backdrop-blur"><div className="mx-auto flex max-w-md items-center justify-around">{([["main",Home,"Main"],["daily",CalendarDays,"Daily"],["me",UserRound,"Me"]] as const).map(([id,Icon,label])=><button key={id} onClick={()=>{setTab(id);setModal(null);}} className={`flex min-w-20 flex-col items-center gap-1 rounded-xl px-5 py-2 text-xs font-bold ${tab===id?"text-blue-700":"text-slate-400"}`}><Icon size={20}/>{label}</button>)}</div></nav>
 
