@@ -48,7 +48,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
         return { dir, next: { r: current.r + dr, c: current.c + dc } };
       }).filter(({ next }) => inside(next) && !occupied.has(key(next)) && !reserved.has(key(next)) && !own.has(key(next)));
       const edgeOptions = options.filter(({ next }) =>
-        (next.r === 0 || next.r === HEIGHT - 1 || next.c === 0 || next.c === HEIGHT - 1));
+        (next.r === 0 || next.r === HEIGHT - 1 || next.c === 0 || next.c === WIDTH - 1));
       if (route.length >= targetLength && edgeOptions.length && turnsIn(route) >= 2 && random() < 0.82) {
         const chosen = edgeOptions[Math.floor(random() * edgeOptions.length)];
         route.push(chosen.next);
@@ -67,7 +67,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
         return { id, cells: route, direction: isBlockedByEarlierArrow ? exitDirection : outward, color: DARK };
       }
       const safe = options.filter(({ next }) =>
-        next.r > 0 && next.r < HEIGHT - 1 && next.c > 0 && next.c < HEIGHT - 1);
+        next.r > 0 && next.r < HEIGHT - 1 && next.c > 0 && next.c < WIDTH - 1);
       if (!safe.length) break;
       // Frequent turns create the irregular, compact, independent maze-like paths
       // in the supplied reference instead of parallel horizontal rows.
