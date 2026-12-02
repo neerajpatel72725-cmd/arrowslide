@@ -20,7 +20,8 @@ let levelsWithBlockedMoves = 0;
 for (let level = 1; level <= 1000; level += 1) {
   const puzzle = createPuzzle(level);
   assert.equal(puzzle.size, 7, `level ${level}: expected 7x7 board`);
-  assert.ok(puzzle.arrows.length >= 4, `level ${level}: too few arrows`);
+  const expectedCount = level >= 4 ? 6 : level >= 3 ? 5 : 4;
+  assert.equal(puzzle.arrows.length, expectedCount, `level ${level}: unexpected arrow count`);
   assert.ok(isPuzzleSolvable(puzzle), `level ${level}: solver found deadlock`);
 
   const occupied = new Set();
