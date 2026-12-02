@@ -17,6 +17,11 @@ export function createPuzzle(level: number): Puzzle {
    if(row>0) cells.push({r:top+row,c:cells[cells.length-1].c});
    for(let col=start;ltr?col<=end:col>=end;col+=step){if(row>0&&col===start)continue;cells.push({r:top+row,c:col});}
   }
+  // The first five snakes point down into the next lane, so that lane blocks
+  // their exit until it is cleared. The final snake exits directly off-board.
+  if (id < ARROW_COUNT - 1) {
+    cells.push({r:top + LANE_HEIGHT, c:cells[cells.length - 1].c});
+  }
   return {id,cells,direction:directionFromLastSegment(cells),color:COLORS[(id+safeLevel-1)%COLORS.length]};
  });
  const puzzle: Puzzle={size:WIDTH,width:WIDTH,height:HEIGHT,arrows};
