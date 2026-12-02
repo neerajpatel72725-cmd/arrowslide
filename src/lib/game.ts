@@ -33,10 +33,10 @@ function turnsIn(path: Cell[]): number {
   }
   return turns;
 }
-function makeCandidate(id: number, random: () => number, occupied: Set<string>): Arrow | null {
+function makeCandidate(id: number, random: () => number, occupied: Set<string>, reserved: Set<string>): Arrow | null {
   for (let attempt = 0; attempt < 260; attempt++) {
     const route: Cell[] = [{ r: 2 + Math.floor(random() * (SIZE - 4)), c: 2 + Math.floor(random() * (SIZE - 4)) }];
-    if (occupied.has(key(route[0]))) continue;
+    if (occupied.has(key(route[0])) || reserved.has(key(route[0]))) continue;
     const own = new Set<string>([key(route[0])]);
     let previous: Direction | null = null;
     const targetLength = 6 + Math.floor(random() * 5);
@@ -45,7 +45,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>):
       const options = directions.map((dir) => {
         const [dr, dc] = VECTORS[dir];
         return { dir, next: { r: current.r + dr, c: current.c + dc } };
-      }).filter(({ next }) => inside(next) && !occupied.has(key(next)) && !own.has(key(next)));
+      }).filter(({ next }) => inside(next) && !occupied.has(key(next)) && !reserved.has(key(next)) && !own.has(key(next)));
       const edgeOptions = options.filter(({ next }) =>
         (next.r === 0 || next.r === SIZE - 1 || next.c === 0 || next.c === SIZE - 1));
       if (route.length >= targetLength && edgeOptions.length && turnsIn(route) >= 2 && random() < 0.82) {
@@ -89,14 +89,22 @@ export function createPuzzle(level: number): Puzzle {
   const random = mulberry32((safeLevel * 0x9E3779B1) >>> 0);
   const count = Math.min(74, 22 + Math.floor(Math.min(safeLevel - 1, 80) * 0.7));
   const occupied = new Set<string>();
+  const reserved = new Set<string>();
   const arrows: Arrow[] = [];
   // Randomized path packing: each arrow is its own orthogonal polyline and
   // ends at the board edge with its arrowhead pointing outwards.
   for (let id = 0; id < count; id++) {
     let candidate: Arrow | null = null;
-    for (let retry = 0; retry < 4 && !candidate; retry++) candidate = makeCandidate(id, random, occupied);
+    for (let retry = 0; retry < 4 && !candidate; retry++) candidate = makeCandidate(id, random, occupied, reserved);
     if (!candidate) break;
     candidate.cells.forEach((cell) => occupied.add(key(cell)));
+    const tip = candidate.cells[candidate.cells.length - 1];
+    const [dr, dc] = VECTORS[candidate.direction];
+    let r = tip.r + dr, c = tip.c + dc;
+    while (r >= 0 && r < SIZE && c >= 0 && c < SIZE) {
+      reserved.add(key({ r, c }));
+      r += dr; c += dc;
+    }
     arrows.push(candidate);
   }
   const puzzle: Puzzle = { size: SIZE, width: SIZE, height: SIZE, arrows };
