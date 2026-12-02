@@ -3,8 +3,8 @@ export type Direction = "up" | "down" | "left" | "right";
 export type Arrow = { id: number; cells: Cell[]; direction: Direction; color: string };
 export type Puzzle = { size: number; width: number; height: number; arrows: Arrow[] };
 
-const WIDTH = 34;
-const HEIGHT = 78;
+const WIDTH = 38;
+const HEIGHT = 38;
 const DARK = "#151515";
 const VECTORS: Record<Direction, readonly [number, number]> = {
   up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1],
@@ -40,8 +40,8 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
     if (occupied.has(key(route[0]))) continue;
     const own = new Set<string>([key(route[0])]);
     let previous: Direction | null = null;
-    const targetLength = 4 + Math.floor(random() * 3);
-    for (let step = 0; step < targetLength + 18; step++) {
+    const targetLength = 9 + Math.floor(random() * 7);
+    for (let step = 0; step < targetLength + 24; step++) {
       const current = route[route.length - 1];
       const options = directions.map((dir) => {
         const [dr, dc] = VECTORS[dir];
@@ -88,12 +88,12 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
 export function createPuzzle(level: number): Puzzle {
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
   const random = mulberry32((safeLevel * 0x9E3779B1) >>> 0);
-  const count = Math.min(120, 5 + Math.floor(Math.min(safeLevel - 1, 80) * 1.15));
+  const count = Math.min(100, 22 + Math.floor(Math.min(safeLevel - 1, 80) * 1.35));
   const occupied = new Set<string>();
     const arrows: Arrow[] = [];
   // Fill the board evenly: choose a start cell from one of the least-used
   // regions so the centre and edges both receive paths instead of leaving a hole.
-  const regionRows = 8, regionCols = 5;
+  const regionRows = 6, regionCols = 6;
   const regionCounts = Array.from({length: regionRows * regionCols}, () => 0);
   const pickBalancedStart = (): Cell => {
     const minimum = Math.min(...regionCounts);
@@ -128,7 +128,7 @@ export function createPuzzle(level: number): Puzzle {
     arrows.push(candidate);
   }
   const puzzle: Puzzle = { size: Math.max(WIDTH, HEIGHT), width: WIDTH, height: HEIGHT, arrows };
-  if (arrows.length < Math.min(3, count) || !isPuzzleSolvable(puzzle)) {
+  if (arrows.length < Math.min(12, count) || !isPuzzleSolvable(puzzle)) {
     throw new Error("Could not generate a valid puzzle for level " + safeLevel);
   }
   return puzzle;
