@@ -19,14 +19,14 @@ let totalArrows = 0;
 let levelsWithBlockedMoves = 0;
 for (let level = 1; level <= 1000; level += 1) {
   const puzzle = createPuzzle(level);
-  assert.equal(puzzle.width, 24, `level ${level}: expected 24 columns`);
-  assert.equal(puzzle.height, 35, `level ${level}: expected 35 rows`);
-  assert.equal(puzzle.arrows.length, 6, `level ${level}: expected six snake arrows`);
+  assert.equal(puzzle.width, 36, `level ${level}: expected 36 columns`);
+  assert.equal(puzzle.height, 52, `level ${level}: expected 52 rows`);
+  assert.equal(puzzle.arrows.length, 12, `level ${level}: expected twelve maze arrows`);
   assert.ok(isPuzzleSolvable(puzzle), `level ${level}: solver found deadlock`);
 
   const occupied = new Set();
   for (const arrow of puzzle.arrows) {
-    assert.ok(arrow.cells.length >= 115, `level ${level}: arrow path too short`);
+    assert.ok(arrow.cells.length >= 150, `level ${level}: arrow path too short`);
     let turns = 0;
     let previousDirection = null;
     for (let i = 0; i < arrow.cells.length; i += 1) {
@@ -46,7 +46,7 @@ for (let level = 1; level <= 1000; level += 1) {
         previousDirection = direction;
       }
     }
-    assert.ok(turns >= 4, `level ${level}: arrow needs at least two turns`);
+    assert.ok(turns >= 12, `level ${level}: arrow needs repeated hairpin turns`);
     const prev = arrow.cells[arrow.cells.length - 2];
     const last = arrow.cells[arrow.cells.length - 1];
     const expected = last.r < prev.r ? "up" : last.r > prev.r ? "down" :
@@ -56,8 +56,8 @@ for (let level = 1; level <= 1000; level += 1) {
 
   const initiallySafe = puzzle.arrows.filter(arrow =>
     isPathClear(arrow, puzzle.arrows.filter(other => other.id !== arrow.id), puzzle.width, puzzle.height));
-  assert.equal(initiallySafe.length, 1, `level ${level}: only the bottom snake should be initially free`);
-  assert.equal(initiallySafe[0].id, 5, `level ${level}: bottom snake must unlock first`);
+  assert.equal(initiallySafe.length, 4, `level ${level}: one outer arrow per chain should be free`);
+  assert.deepEqual(initiallySafe.map((arrow) => arrow.id).sort((a,b)=>a-b), [2, 5, 6, 9], `level ${level}: outer arrows should unlock first`);
   if (initiallySafe.length < puzzle.arrows.length) levelsWithBlockedMoves += 1;
 
   const order = findSolvableOrder(puzzle);
@@ -65,4 +65,4 @@ for (let level = 1; level <= 1000; level += 1) {
   assert.equal(order.length, puzzle.arrows.length);
   totalArrows += puzzle.arrows.length;
 }
-console.log(`PASS: 1000 levels / ${totalArrows} arrows; all paths orthogonal, multi-turn, non-overlapping, correctly headed, have a verified bottom-to-top unlock order, and have a verified clear order. ${levelsWithBlockedMoves} levels include blocked moves.`);
+console.log(`PASS: 1000 levels / ${totalArrows} arrows; all paths orthogonal, multi-turn, non-overlapping, correctly headed, have four verified outer-to-inner unlock chains, and have a verified clear order. ${levelsWithBlockedMoves} levels include blocked moves.`);
