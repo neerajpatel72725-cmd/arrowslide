@@ -36,6 +36,7 @@ function turnsIn(path: Cell[]): number {
 function makeCandidate(id: number, random: () => number, occupied: Set<string>): Arrow | null {
   for (let attempt = 0; attempt < 180; attempt++) {
     const route: Cell[] = [{ r: 2 + Math.floor(random() * (SIZE - 4)), c: 2 + Math.floor(random() * (SIZE - 4)) }];
+    if (occupied.has(key(route[0]))) continue;
     const own = new Set<string>([key(route[0])]);
     let previous: Direction | null = null;
     const targetLength = 9 + Math.floor(random() * 13);
