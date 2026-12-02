@@ -96,23 +96,24 @@ export function isPathClear(arrow: Arrow, others: Arrow[], width: number, height
 }
 
 export function findSolvableOrder(puzzle: Puzzle): number[] | null {
-  const fullMask = (1n << BigInt(puzzle.arrows.length)) - 1n;
-  const failed = new Set<bigint>();
-  const search = (mask: bigint): number[] | null => {
-    if (mask === fullMask) return [];
-    if (failed.has(mask)) return null;
-    const remaining = puzzle.arrows.filter((_, index) => (mask & (1n << BigInt(index))) === 0n);
+  const failed = new Set<string>();
+  const search = (removed: Set<number>): number[] | null => {
+    if (removed.size === puzzle.arrows.length) return [];
+    const stateKey = [...removed].sort((a, b) => a - b).join(",");
+    if (failed.has(stateKey)) return null;
+    const remaining = puzzle.arrows.filter((arrow) => !removed.has(arrow.id));
     for (const arrow of remaining) {
       const others = remaining.filter((other) => other.id !== arrow.id);
       if (!isPathClear(arrow, others, puzzle.width, puzzle.height)) continue;
-      const index = puzzle.arrows.findIndex((item) => item.id === arrow.id);
-      const tail = search(mask | (1n << BigInt(index)));
+      const next = new Set(removed);
+      next.add(arrow.id);
+      const tail = search(next);
       if (tail) return [arrow.id, ...tail];
     }
-    failed.add(mask);
+    failed.add(stateKey);
     return null;
   };
-  return search(0n);
+  return search(new Set<number>());
 }
 
 export function isPuzzleSolvable(puzzle: Puzzle): boolean {
