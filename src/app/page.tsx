@@ -199,10 +199,10 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     if(pts.length===2){
       const distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
       gesture.current={distance,zoom,panX:pan.x,panY:pan.y,startX:0,startY:0,lastX:0,lastY:0,mode:"pinch"};
-      event.currentTarget.setPointerCapture(event.pointerId);
+      try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Pointer capture is optional in synthetic or interrupted gestures. */ }
     } else if(pts.length===1) {
       gesture.current={distance:0,zoom,panX:pan.x,panY:pan.y,startX:event.clientX,startY:event.clientY,lastX:event.clientX,lastY:event.clientY,mode:zoom>1?"pan":"tap"};
-      if(zoom>1) event.currentTarget.setPointerCapture(event.pointerId);
+      if(zoom>1) { try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Pointer capture is optional in synthetic or interrupted gestures. */ } }
     }
   };
   const onPointerMove=(event:React.PointerEvent<HTMLDivElement>)=>{
