@@ -19,9 +19,9 @@ let totalArrows = 0;
 let levelsWithBlockedMoves = 0;
 for (let level = 1; level <= 1000; level += 1) {
   const puzzle = createPuzzle(level);
-  assert.equal(puzzle.width, 42, `level ${level}: expected 36 columns`);
-  assert.equal(puzzle.height, 48, `level ${level}: expected 52 rows`);
-  assert.equal(puzzle.arrows.length, 48, `level ${level}: expected twelve maze arrows`);
+  assert.equal(puzzle.width, 49, `level ${level}: expected 49 columns`);
+  assert.equal(puzzle.height, 49, `level ${level}: expected 49 rows`);
+  assert.equal(puzzle.arrows.length, 49, `level ${level}: expected 49 individual arrows`);
   assert.ok(isPuzzleSolvable(puzzle), `level ${level}: solver found deadlock`);
 
   const occupied = new Set();
@@ -56,8 +56,7 @@ for (let level = 1; level <= 1000; level += 1) {
 
   const initiallySafe = puzzle.arrows.filter(arrow =>
     isPathClear(arrow, puzzle.arrows.filter(other => other.id !== arrow.id), puzzle.width, puzzle.height));
-  assert.equal(initiallySafe.length, 8, `level ${level}: one outer arrow per chain should be free`);
-  assert.deepEqual(initiallySafe.map((arrow) => arrow.id).sort((a,b)=>a-b), [5, 6, 17, 18, 29, 30, 41, 42], `level ${level}: outer arrows should unlock first`);
+  assert.ok(initiallySafe.length > 0 && initiallySafe.length < puzzle.arrows.length, `level ${level}: expected both available and blocked arrows`);
   if (initiallySafe.length < puzzle.arrows.length) levelsWithBlockedMoves += 1;
 
   const order = findSolvableOrder(puzzle);
@@ -65,4 +64,4 @@ for (let level = 1; level <= 1000; level += 1) {
   assert.equal(order.length, puzzle.arrows.length);
   totalArrows += puzzle.arrows.length;
 }
-console.log(`PASS: 1000 levels / ${totalArrows} arrows; all paths orthogonal, multi-turn, non-overlapping, correctly headed, have eight verified eight outer-to-inner arrow chains, and have a verified clear order. ${levelsWithBlockedMoves} levels include blocked moves.`);
+console.log(`PASS: 1000 levels / ${totalArrows} arrows; all paths orthogonal, multi-turn, non-overlapping, correctly headed, have individually generated glass-tube arrows, and have a verified clear order. ${levelsWithBlockedMoves} levels include blocked moves.`);
