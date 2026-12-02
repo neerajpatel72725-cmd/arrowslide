@@ -186,12 +186,12 @@ function StatCard({icon,label,value}:{icon:React.ReactNode;label:string;value:st
 
 function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives,hints,feedback,onBack,onHint,onOptions}:{level:number;puzzle:{size:number;width:number;height:number};arrows:PuzzleArrow[];blockedId:number|null;exitingId:number|null;hintId:number|null;onArrow:(a:PuzzleArrow)=>void;lives:number;hints:number;feedback:string;onBack:()=>void;onHint:()=>void;onOptions:()=>void}) {
   const allArrows = useMemo(()=>createPuzzle(level).arrows,[level]);
-  const [zoom,setZoom] = useState(1);
+  const [zoom,setZoom] = useState(0.88);
   const [pan,setPan] = useState({x:0,y:0});
   const gesture = useRef<{distance:number;zoom:number;panX:number;panY:number;startX:number;startY:number;lastX:number;lastY:number;mode:"pinch"|"pan"|"tap"}|null>(null);
   const pointers = useRef(new Map<number,{x:number;y:number}>());
-  const clampZoom=(value:number)=>Math.max(1,Math.min(3.2,value));
-  const resetView=()=>{setZoom(1);setPan({x:0,y:0});};
+  const MIN_ZOOM=0.5;\n  const clampZoom=(value:number)=>Math.max(MIN_ZOOM,Math.min(3.2,value));
+  const resetView=()=>{setZoom(0.88);setPan({x:0,y:0});};
   const point=(event:React.PointerEvent<HTMLDivElement>)=>({x:event.clientX,y:event.clientY});
   const onPointerDown=(event:React.PointerEvent<HTMLDivElement>)=>{
     pointers.current.set(event.pointerId,point(event));
@@ -219,7 +219,7 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
       setPan({x:Math.max(-maxX,Math.min(maxX,g.panX)),y:Math.max(-maxY,Math.min(maxY,g.panY))});
     } else if(pts.length===1 && g?.mode==="pan"){
       const rect=event.currentTarget.getBoundingClientRect();
-      const maxX=(zoom-1)*rect.width*.46, maxY=(zoom-1)*rect.height*.46;
+      const maxX=Math.max(0,(zoom-1)*rect.width*.46), maxY=Math.max(0,(zoom-1)*rect.height*.46);
       const nextX=Math.max(-maxX,Math.min(maxX,pan.x+event.clientX-g.startX));
       const nextY=Math.max(-maxY,Math.min(maxY,pan.y+event.clientY-g.startY));
       setPan({x:nextX,y:nextY});
@@ -255,21 +255,21 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
     <div className="mb-2 flex justify-center"><span className="rounded-full bg-[#8b8e95] px-4 py-1.5 text-sm font-bold text-white">◷ &nbsp; 02:53</span><span className="ml-3 self-center text-[11px] font-bold text-[#737987]">HINTS {hints}</span></div>
     <div
       className="arrow-board-viewport relative mx-auto my-auto w-full max-w-[430px] overflow-hidden rounded-[2px] bg-white"
-      style={{aspectRatio:puzzle.width+"/"+puzzle.height,touchAction:"none"}}
+      style={{aspectRatio:puzzle.width+"/"+puzzle.height,touchAction:"none",overscrollBehavior:"contain"}}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel}
       aria-label="Puzzle board. Pinch to zoom and drag to move around."
     >
       {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}
-      <svg className="board h-full w-full" viewBox={"0 0 "+viewSize+" "+viewSize} role="group" aria-label="Independent arrow puzzle paths">
+      <svg className="board h-full w-full" viewBox={(-boardPadding)+" "+(-boardPadding)+" "+(viewSize+boardPadding*2)+" "+(viewHeight+boardPadding*2)} role="group" aria-label="Independent arrow puzzle paths">
         <defs><pattern id="dot-grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.15" fill="#b8bbc2"/></pattern></defs>
         <rect width="100%" height="100%" fill="#ffffff"/><rect width="100%" height="100%" fill="url(#dot-grid)"/>
-        <g transform={"translate("+ (scaleOffset+pan.x*viewSize/430) +" "+(scaleOffset+pan.y*viewSize/430)+") scale("+zoom+")"}>
+        <g transform={"translate("+ (boardPadding+scaleOffsetX+pan.x*viewSize/430) +" "+(boardPadding+scaleOffsetY+pan.y*viewHeight/430)+") scale("+zoom+")"}>
           {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
         </g>
       </svg>
-      {zoom>1 && <button onClick={resetView} className="absolute right-2 top-2 rounded-full bg-[#596176]/90 px-3 py-1.5 text-xs font-bold text-white shadow" aria-label="Reset zoom"> {Math.round(zoom*100)}% · Reset </button>}
+      {Math.abs(zoom-0.88)>0.02 && <button onClick={resetView} className="absolute right-2 top-2 rounded-full bg-[#596176]/90 px-3 py-1.5 text-xs font-bold text-white shadow" aria-label="Reset zoom"> {Math.round(zoom*100)}% · Fit all </button>}
     </div>
-    <div className="mt-2 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-[#707684]">{feedback || (zoom>1?"Drag to explore · Pinch to zoom":"Tap an arrow once · Pinch to zoom")}</div>
+    <div className="mt-2 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-[#707684]">{feedback || (zoom>0.9?"Drag to explore · Pinch out to fit all arrows":"All arrows fit · Pinch to zoom in")}</div>
     <div className="mx-auto mt-3 flex w-full max-w-[430px] items-center justify-end">
       <div className="flex items-center gap-3">
         <button onClick={onHint} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use path hint"><span className="text-2xl">⌗</span><sup>{hints}</sup></button>
