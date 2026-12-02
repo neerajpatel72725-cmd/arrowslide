@@ -3,8 +3,8 @@ export type Direction = "up" | "down" | "left" | "right";
 export type Arrow = { id: number; cells: Cell[]; direction: Direction; color: string };
 export type Puzzle = { size: number; width: number; height: number; arrows: Arrow[] };
 
-const WIDTH = 26;
-const HEIGHT = 40;
+const WIDTH = 34;
+const HEIGHT = 78;
 const DARK = "#172033";
 const VECTORS: Record<Direction, readonly [number, number]> = {
   up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1],
@@ -34,19 +34,19 @@ function turnsIn(path: Cell[]): number {
   }
   return turns;
 }
-function makeCandidate(id: number, random: () => number, occupied: Set<string>, reserved: Set<string>): Arrow | null {
-  for (let attempt = 0; attempt < 260; attempt++) {
+function makeCandidate(id: number, random: () => number, occupied: Set<string>): Arrow | null {
+  for (let attempt = 0; attempt < 900; attempt++) {
     const route: Cell[] = [{ r: 2 + Math.floor(random() * (HEIGHT - 4)), c: 2 + Math.floor(random() * (WIDTH - 4)) }];
-    if (occupied.has(key(route[0])) || reserved.has(key(route[0]))) continue;
+    if (occupied.has(key(route[0]))) continue;
     const own = new Set<string>([key(route[0])]);
     let previous: Direction | null = null;
-    const targetLength = 6 + Math.floor(random() * 5);
-    for (let step = 0; step < targetLength + 12; step++) {
+    const targetLength = 6 + Math.floor(random() * 7);
+    for (let step = 0; step < targetLength + 18; step++) {
       const current = route[route.length - 1];
       const options = directions.map((dir) => {
         const [dr, dc] = VECTORS[dir];
         return { dir, next: { r: current.r + dr, c: current.c + dc } };
-      }).filter(({ next }) => inside(next) && !occupied.has(key(next)) && !reserved.has(key(next)) && !own.has(key(next)));
+      }).filter(({ next }) => inside(next) && !occupied.has(key(next)) && !own.has(key(next)));
       const edgeOptions = options.filter(({ next }) =>
         (next.r === 0 || next.r === HEIGHT - 1 || next.c === 0 || next.c === WIDTH - 1));
       if (route.length >= targetLength && edgeOptions.length && turnsIn(route) >= 2 && random() < 0.82) {
@@ -57,14 +57,16 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
         const inward: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
         const exitDirection = inward[outward];
         const [dr, dc] = VECTORS[exitDirection];
-        let r = last.r + dr, c = last.c + dc, isBlockedByEarlierArrow = false;
+        let r = last.r + dr, c = last.c + dc;
+        let exitBlocked = false;
         while (r >= 0 && r < HEIGHT && c >= 0 && c < WIDTH) {
-          if (occupied.has(key({ r, c }))) { isBlockedByEarlierArrow = true; break; }
+          if (occupied.has(key({ r, c }))) { exitBlocked = true; break; }
           r += dr; c += dc;
         }
-        // An inward exit ray can be blocked by an earlier arrow. Removing
-        // earlier arrows first guarantees every generated puzzle is solvable.
-        return { id, cells: route, direction: isBlockedByEarlierArrow ? exitDirection : outward, color: DARK };
+        // New paths never block their own exit. Later paths may block earlier
+        // arrows, creating a fair tap-away puzzle with a guaranteed reverse build order.
+        if (exitBlocked) break;
+        return { id, cells: route, direction: outward, color: DARK };
       }
       const safe = options.filter(({ next }) =>
         next.r > 0 && next.r < HEIGHT - 1 && next.c > 0 && next.c < WIDTH - 1);
@@ -88,28 +90,20 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>, 
 export function createPuzzle(level: number): Puzzle {
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
   const random = mulberry32((safeLevel * 0x9E3779B1) >>> 0);
-  const count = Math.min(74, 22 + Math.floor(Math.min(safeLevel - 1, 80) * 0.7));
+  const count = Math.min(150, 72 + Math.floor(Math.min(safeLevel - 1, 80) * 0.95));
   const occupied = new Set<string>();
-  const reserved = new Set<string>();
-  const arrows: Arrow[] = [];
+    const arrows: Arrow[] = [];
   // Randomized path packing: each arrow is its own orthogonal polyline and
   // ends at the board edge with its arrowhead pointing outwards.
   for (let id = 0; id < count; id++) {
     let candidate: Arrow | null = null;
-    for (let retry = 0; retry < 4 && !candidate; retry++) candidate = makeCandidate(id, random, occupied, reserved);
+    for (let retry = 0; retry < 4 && !candidate; retry++) candidate = makeCandidate(id, random, occupied);
     if (!candidate) break;
     candidate.cells.forEach((cell) => occupied.add(key(cell)));
-    const tip = candidate.cells[candidate.cells.length - 1];
-    const [dr, dc] = VECTORS[candidate.direction];
-    let r = tip.r + dr, c = tip.c + dc;
-    while (r >= 0 && r < HEIGHT && c >= 0 && c < WIDTH) {
-      reserved.add(key({ r, c }));
-      r += dr; c += dc;
-    }
     arrows.push(candidate);
   }
   const puzzle: Puzzle = { size: Math.max(WIDTH, HEIGHT), width: WIDTH, height: HEIGHT, arrows };
-  if (arrows.length < Math.min(12, count) || !isPuzzleSolvable(puzzle)) {
+  if (arrows.length < Math.min(48, count) || !isPuzzleSolvable(puzzle)) {
     throw new Error("Could not generate a valid puzzle for level " + safeLevel);
   }
   return puzzle;
