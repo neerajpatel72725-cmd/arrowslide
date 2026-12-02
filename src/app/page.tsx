@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Settings, Home, CalendarDays, UserRound, Heart, Lightbulb, Volume2, Vibrate, ShieldCheck, HelpCircle, Info, X, RotateCcw, Trophy, Sparkles, ChevronRight, Moon } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, Settings, Home, CalendarDays, UserRound, Heart, Lightbulb, Volume2, Vibrate, ShieldCheck, HelpCircle, Info, X, RotateCcw, Trophy, Sparkles, ChevronRight, Moon } from "lucide-react";
 import { Arrow as PuzzleArrow, createPuzzle, isPathClear } from "@/lib/game";
 
 type Tab = "main" | "daily" | "me";
@@ -15,35 +15,29 @@ const localDayKey = () => { const d=new Date(); return `${d.getFullYear()}-${Str
 
 function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; blocked: boolean; onClick: () => void; exiting: boolean }) {
   const spacing = 14;
-  const points = arrow.cells.map((cell) => (cell.c + 0.5) * spacing + "," + (cell.r + 0.5) * spacing).join(" ");
+  const points = arrow.cells.map((cell) => (cell.c + .5) * spacing + "," + (cell.r + .5) * spacing).join(" ");
   const last = arrow.cells[arrow.cells.length - 1];
   const vectors = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
   const [dx, dy] = vectors[arrow.direction];
-  const x = (last.c + 0.5) * spacing;
-  const y = (last.r + 0.5) * spacing;
-  const tube = blocked ? "#e53935" : exiting ? "#3989ed" : "#0d6846";
-  const shine = blocked ? "#ffb8b8" : exiting ? "#c6e2ff" : "#a8e2c5";
-  const tip = [x + dx * 6, y + dy * 6];
-  const baseX = x - dx * 1.5;
-  const baseY = y - dy * 1.5;
-  const wingA = [baseX - dy * 3.5, baseY + dx * 3.5];
-  const wingB = [baseX + dy * 5, baseY - dx * 5];
-  const head = tip.join(",") + " " + wingA.join(",") + " " + wingB.join(",");
+  const x = (last.c + .5) * spacing, y = (last.r + .5) * spacing;
+  const tube = blocked ? "#e53935" : exiting ? "#438cf0" : "#172033";
+  const tip = [x + dx * 5.5, y + dy * 5.5];
+  const base = [x - dx * 1.8, y - dy * 1.8];
+  const wing1 = [base[0] - dy * 3.8, base[1] + dx * 3.8];
+  const wing2 = [base[0] + dy * 3.8, base[1] - dx * 3.8];
+  const head = tip.join(",") + " " + wing1.join(",") + " " + wing2.join(",");
   const exitTransform = "translate(" + dx * 1100 + "px, " + dy * 1100 + "px)";
   return <g
-    onClick={onClick}
     role="button"
     tabIndex={0}
-    aria-label={"Move arrow " + (arrow.id + 1) + " toward " + arrow.direction}
+    aria-label={"Arrow " + (arrow.id + 1) + " pointing " + arrow.direction}
+    onPointerDown={(event) => { if (event.pointerType === "touch") event.preventDefault(); onClick(); }}
     onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onClick(); } }}
-    style={{ cursor: "pointer", transform: exiting ? exitTransform : "translate(0px, 0px)", opacity: exiting ? 0 : 1, transition: exiting ? "transform 900ms cubic-bezier(.18,.72,.18,1), opacity 780ms ease-out" : "none" }}
+    style={{ cursor: "pointer", pointerEvents: exiting ? "none" : "auto", transform: exiting ? exitTransform : "translate(0px, 0px)", opacity: exiting ? 0 : 1, transition: exiting ? "transform 620ms cubic-bezier(.18,.72,.18,1), opacity 540ms ease-out" : "none" }}
   >
-    <polyline points={points} fill="none" stroke="transparent" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-    <polyline points={points} fill="none" stroke={tube} strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-    <polyline points={points} fill="none" stroke={shine} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" opacity=".78" />
-    <polyline points={points} fill="none" stroke="#f1fff7" strokeWidth=".75" strokeLinecap="round" strokeLinejoin="round" opacity=".95" />
+    <polyline points={points} fill="none" stroke="transparent" strokeWidth="25" strokeLinecap="round" strokeLinejoin="round" />
+    <polyline points={points} fill="none" stroke={tube} strokeWidth="3.1" strokeLinecap="square" strokeLinejoin="miter" />
     <polygon points={head} fill={tube} />
-    <polygon points={head} fill={shine} transform={"translate(" + (-dx * 1.2) + " " + (-dy * 1.2) + ") scale(.55)"} transform-origin={x + "px " + y + "px"} opacity=".8" />
   </g>;
 }
 
@@ -142,7 +136,7 @@ export default function HomePage() {
         setFeedback("Way to go!");
         if(isDailyGame) { setDailyDone(true); localStorage.setItem("arrowslide-daily-"+localDayKey(),"done"); }
       }
-    },480);
+    },640);
   };
   const useHint = () => {
     if(hints<=0 || busy) return;
@@ -192,17 +186,17 @@ function StatCard({icon,label,value}:{icon:React.ReactNode;label:string;value:st
 
 function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives,hints,feedback,onBack,onHint,onOptions}:{level:number;puzzle:{size:number;width:number;height:number};arrows:PuzzleArrow[];blockedId:number|null;exitingId:number|null;hintId:number|null;onArrow:(a:PuzzleArrow)=>void;lives:number;hints:number;feedback:string;onBack:()=>void;onHint:()=>void;onOptions:()=>void}) {
   const allArrows = useMemo(()=>createPuzzle(level).arrows,[level]);
-  return <section className="game-panel rounded-none border-0 bg-white p-2 shadow-none sm:p-3">
-    <div className="mb-3 flex items-center justify-between px-1"><button onClick={onBack} className="rounded-full p-2 text-blue-500" aria-label="Back to main"><ArrowLeft size={19}/></button><div className="text-center"><p className="text-lg font-black text-[#18345b]">Level {level}</p></div><button onClick={onOptions} className="rounded-xl bg-slate-100 p-2.5" aria-label="Options"><Settings size={19}/></button></div>
-    <div className="mb-3 flex items-center justify-between gap-2 px-1"><button onClick={onHint} className="flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700"><Lightbulb size={15}/> Hint <span className="rounded-full bg-amber-100 px-2 py-0.5">{hints}</span></button><div className="flex items-center gap-1.5" aria-label={`${lives} lives remaining`}>{[0,1,2].map(i=><Heart key={i} size={19} fill={i<lives?"#f36b7d":"#e2e8f0"} stroke={i<lives?"#f36b7d":"#cbd5e1"}/>)}</div><span className="rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">Normal</span></div>
-    <div className="relative mx-auto w-full max-w-[390px] overflow-hidden bg-white p-1" style={{aspectRatio:puzzle.width+"/"+puzzle.height}}>
-      {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}\n      <svg className="board h-full w-full" viewBox={"0 0 "+(puzzle.width*14)+" "+(puzzle.height*14)} role="group" aria-label="Individual multi-turn glass arrow board">
+  return <section className="game-panel mx-auto flex min-h-[calc(100svh-8px)] max-w-[520px] flex-col rounded-none border-0 bg-[#e1e2e5] px-3 pb-5 pt-2 shadow-none sm:p-4">
+    <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center px-1"><div className="flex items-center gap-3"><button onClick={onBack} className="rounded-lg p-2 text-[#4b5368]" aria-label="Back to main"><Home size={25} fill="currentColor"/></button><button onClick={()=>window.location.reload()} className="rounded-lg p-2 text-[#4b5368]" aria-label="Restart level"><RotateCcw size={22}/></button></div><div className="text-center"><p className="text-lg font-black text-[#454b5c]">Level {level}</p><div className="mt-0.5 flex items-center justify-center gap-1">{[0,1,2].map(i=><Heart key={i} size={18} fill={i<lives?"#ef5366":"#c9cbd1"} stroke="none"/>)}</div></div><div className="flex items-center justify-end gap-2"><span className="text-sm font-extrabold text-[#454b5c]">{allArrows.length-arrows.length}/{allArrows.length}</span><button onClick={onHint} className="grid h-11 w-11 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use hint"><ArrowUp size={24}/></button><button onClick={onOptions} className="sr-only" aria-label="Options"><Settings size={19}/></button></div></div>
+    <div className="mb-2 flex justify-center"><span className="rounded-full bg-[#8b8e95] px-4 py-1.5 text-sm font-bold text-white">◷ &nbsp; 02:53</span><span className="ml-3 self-center text-[11px] font-bold text-[#737987]">HINTS {hints}</span></div>
+    <div className="relative mx-auto my-auto w-full max-w-[430px] overflow-hidden bg-transparent p-1" style={{aspectRatio:puzzle.width+"/"+puzzle.height}}>
+      {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}\n      <svg className="board h-full w-full" viewBox={"0 0 "+(puzzle.width*14)+" "+(puzzle.height*14)} role="group" aria-label="Dense independent arrow paths"><defs><pattern id="dot-grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.15" fill="#b8bbc2"/></pattern></defs><rect width="100%" height="100%" fill="url(#dot-grid)"/>
         {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
       </svg>
     </div>
-    <div className="mt-1 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-slate-400">{feedback || "Tap any separate glass arrow to clear its path"}</div>
-    <div className="mx-auto mt-1 flex max-w-[390px] items-center justify-between text-[10px] text-slate-300"><span>{allArrows.length-arrows.length} / {allArrows.length} arrows cleared</span><span>Tap an arrow to move it out</span></div>
-    <div className="mx-auto mt-2 h-1 max-w-[390px] overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500 transition-all duration-300" style={{width:`${(allArrows.length-arrows.length)/allArrows.length*100}%`}}/></div>
+    <div className="mt-2 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-[#707684]">{feedback || "Tap an arrow once to send it out"}</div>
+    <div className="mx-auto mt-3 flex w-full max-w-[430px] items-center justify-between"><div className="flex items-center gap-10"><button className="grid h-11 w-11 place-items-center rounded-full bg-[#d0d2d8] text-[#5b6377]" aria-label="Zoom out">⊖</button><button className="grid h-11 w-11 place-items-center rounded-full bg-[#d0d2d8] text-[#5b6377]" aria-label="Zoom in">⊕</button></div><div className="flex items-center gap-3"><button onClick={onHint} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use path hint"><span className="text-2xl">⌗</span><sup>{hints}</sup></button><button onClick={onHint} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#596176] text-white" aria-label="Use arrow hint"><Lightbulb size={25}/><sup>{hints}</sup></button></div></div>
+    <div className="mx-auto mt-2 h-1 w-full max-w-[430px] overflow-hidden rounded-full bg-[#d0d2d8]"><div className="h-full rounded-full bg-[#596176] transition-all duration-300" style={{width:`${(allArrows.length-arrows.length)/allArrows.length*100}%`}}/></div>
   </section>;
 }
 
