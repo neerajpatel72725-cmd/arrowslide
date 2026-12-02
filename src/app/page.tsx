@@ -15,20 +15,19 @@ const cellKey = (r:number,c:number) => r + ":" + c;
 const localDayKey = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 
 function ArrowShape({ arrow, blocked, onClick, exiting }: { arrow: PuzzleArrow; blocked: boolean; onClick: () => void; exiting: boolean }) {
-  const points = arrow.cells.map(p => `${(p.c + .5) * 100},${(p.r + .5) * 100}`).join(" ");
-  const last = arrow.cells[arrow.cells.length - 1];
-  const vectors = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] } as const;
-  const [dx,dy] = vectors[arrow.direction];
-  const x = (last.c + .5) * 100, y = (last.r + .5) * 100;
-  const color = blocked ? "#ef4444" : exiting ? "#3989ed" : "#1b3155";
-  const head = `${x},${y} ${x-dx*22-dy*13},${y-dy*22+dx*13} ${x-dx*22+dy*13},${y-dy*22-dx*13}`;
-  // Exit in the arrowhead direction; never send every arrow to one fixed corner.
-  const exitTransform = `translate(${dx * 900}px, ${dy * 900}px)`;
-  return <g onClick={onClick} role="button" tabIndex={0} aria-label={`Move arrow ${arrow.id+1} toward ${arrow.direction}`} onKeyDown={e => { if(e.key==="Enter"||e.key===" ") {e.preventDefault();onClick();} }} style={{cursor:"pointer",transform: exiting ? exitTransform : "translate(0px, 0px)",opacity:exiting?0:1,transition:exiting?"transform 480ms cubic-bezier(.18,.72,.2,1), opacity 360ms ease-out":"none"}}>
-    <polyline points={points} fill="none" stroke="transparent" strokeWidth="42" strokeLinecap="round" strokeLinejoin="round" />
-    <polyline points={points} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-    <polygon points={head} fill={color} />
-    <circle cx={(arrow.cells[0].c+.5)*100} cy={(arrow.cells[0].r+.5)*100} r="3" fill={color} />
+  const spacing=40;
+  const points=arrow.cells.map(p=>((p.c+.5)*spacing)+","+((p.r+.5)*spacing)).join(" ");
+  const last=arrow.cells[arrow.cells.length-1];
+  const vectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]} as const;
+  const [dx,dy]=vectors[arrow.direction]; const x=(last.c+.5)*spacing,y=(last.r+.5)*spacing;
+  const color=blocked?"#ef4444":exiting?"#3989ed":arrow.color;
+  const head=x+","+y+" "+(x-dx*22-dy*13)+","+(y-dy*22+dx*13)+" "+(x-dx*22+dy*13)+","+(y-dy*22-dx*13);
+  const exitTransform="translate("+(dx*1100)+"px, "+(dy*1100)+"px)";
+  return <g onClick={onClick} role="button" tabIndex={0} aria-label={"Move arrow "+(arrow.id+1)+" toward "+arrow.direction} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onClick();}}} className={exiting?"snake-moving":""} style={{cursor:"pointer",transform:exiting?exitTransform:"translate(0px, 0px)",opacity:exiting?0:1,transition:exiting?"transform 850ms cubic-bezier(.2,.72,.15,1), opacity 700ms ease-out":"none"}}>
+    <polyline points={points} fill="none" stroke="transparent" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round"/>
+    <polyline className="snake-body" points={points} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
+    <polyline className="snake-scales" points={points} fill="none" stroke="#ffffff" strokeOpacity=".42" strokeWidth="2" strokeDasharray="3 17" strokeLinecap="round"/>
+    <polygon points={head} fill={color}/>
   </g>;
 }
 
@@ -180,14 +179,13 @@ function GameBoard({level,puzzle,arrows,blockedId,exitingId,hintId,onArrow,lives
   return <section className="game-panel rounded-none border-0 bg-white p-2 shadow-none sm:p-3">
     <div className="mb-3 flex items-center justify-between px-1"><button onClick={onBack} className="rounded-full p-2 text-blue-500" aria-label="Back to main"><ArrowLeft size={19}/></button><div className="text-center"><p className="text-lg font-black text-[#18345b]">Level {level}</p></div><button onClick={onOptions} className="rounded-xl bg-slate-100 p-2.5" aria-label="Options"><Settings size={19}/></button></div>
     <div className="mb-3 flex items-center justify-between gap-2 px-1"><button onClick={onHint} className="flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700"><Lightbulb size={15}/> Hint <span className="rounded-full bg-amber-100 px-2 py-0.5">{hints}</span></button><div className="flex items-center gap-1.5" aria-label={`${lives} lives remaining`}>{[0,1,2].map(i=><Heart key={i} size={19} fill={i<lives?"#f36b7d":"#e2e8f0"} stroke={i<lives?"#f36b7d":"#cbd5e1"}/>)}</div><span className="rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">Normal</span></div>
-    <div className="relative mx-auto aspect-square w-full max-w-[390px] overflow-hidden bg-white p-1">
-      {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}\n      <svg className="board h-full w-full" viewBox="0 0 700 700" role="group" aria-label="Arrow puzzle board">
-        {Array.from({length:puzzle.size},(_,r)=>Array.from({length:puzzle.size},(_,c)=><circle key={cellKey(r,c)} cx={(c+.5)*100} cy={(r+.5)*100} r="3.2" fill="#d9e4f2"/>))}
+    <div className="relative mx-auto w-full max-w-[390px] overflow-hidden bg-white p-1" style={{aspectRatio:puzzle.width+"/"+puzzle.height}}>
+      {blockedId!==null && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 screen-edge-alert" />}\n      <svg className="board h-full w-full" viewBox={"0 0 "+(puzzle.width*40)+" "+(puzzle.height*40)} role="group" aria-label="Snake arrow puzzle board">
         {arrows.map(a=><g key={a.id} className={hintId===a.id?"drop-shadow-[0_0_10px_rgba(59,130,246,.8)]":""}><ArrowShape arrow={a} blocked={blockedId===a.id} exiting={exitingId===a.id} onClick={()=>onArrow(a)}/></g>)}
       </svg>
     </div>
-    <div className="mt-1 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-slate-400">{feedback || "Find an arrow with a clear exit path."}</div>
-    <div className="mx-auto mt-1 flex max-w-[390px] items-center justify-between text-[10px] text-slate-300"><span>{allArrows.length-arrows.length} / {allArrows.length} arrows cleared</span><span>Tap an arrow to move</span></div>
+    <div className="mt-1 flex min-h-6 items-center justify-center text-center text-xs font-semibold text-slate-400">{feedback || "Tap a snake arrow — watch it slither out!"}</div>
+    <div className="mx-auto mt-1 flex max-w-[390px] items-center justify-between text-[10px] text-slate-300"><span>{allArrows.length-arrows.length} / {allArrows.length} arrows cleared</span><span>Tap a snake to slither it out</span></div>
     <div className="mx-auto mt-2 h-1 max-w-[390px] overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500 transition-all duration-300" style={{width:`${(allArrows.length-arrows.length)/allArrows.length*100}%`}}/></div>
   </section>;
 }
