@@ -54,9 +54,7 @@ function makeCandidate(id: number, random: () => number, occupied: Set<string>):
         route.push(chosen.next);
         const last = route[route.length - 1], before = route[route.length - 2];
         const outward = directionOf(before, last);
-        const inward: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
-        const exitDirection = inward[outward];
-        const [dr, dc] = VECTORS[exitDirection];
+        const [dr, dc] = VECTORS[outward];
         let r = last.r + dr, c = last.c + dc;
         let exitBlocked = false;
         while (r >= 0 && r < HEIGHT && c >= 0 && c < WIDTH) {
