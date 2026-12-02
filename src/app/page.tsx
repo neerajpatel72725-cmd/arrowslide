@@ -121,8 +121,10 @@ export default function HomePage() {
     setExitingId(arrow.id); playTone(true); if(prefs.vibration && typeof navigator!=="undefined" && "vibrate" in navigator) { try { navigator.vibrate(18); } catch { /* Haptics are optional. */ } } setFeedback("Nice work!");
     window.setTimeout(()=>{
       setRemaining(v=>v.filter(id=>id!==arrow.id)); setExitingId(null); setHintId(null); moveLockRef.current=false;
-      if(isDailyGame) { setDailyDone(true); localStorage.setItem("arrowslide-daily-"+localDayKey(),"done"); }
-      if(remaining.length===1) setCleared(v=>v+1);
+      if(remaining.length===1) {
+        setCleared(v=>v+1);
+        if(isDailyGame) { setDailyDone(true); localStorage.setItem("arrowslide-daily-"+localDayKey(),"done"); }
+      }
     },480);
   };
   const useHint = () => {
