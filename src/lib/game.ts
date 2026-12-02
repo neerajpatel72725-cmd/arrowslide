@@ -56,34 +56,33 @@ function makeIndividualArrow(id: number, tileRow: number, tileColumn: number): A
 /** Forty-eight separate, closely packed arrows with a single glass-tube finish. */
 export function createPuzzle(level: number): Puzzle {
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
-  let width = WIDTH;
-  let height = HEIGHT;
+  const baseWidth = WIDTH;
+  const baseHeight = HEIGHT;
+  const rotations = (safeLevel - 1) % 4;
+  const mirror = Math.floor((safeLevel - 1) / 4) % 2 === 1;
   const arrows: Arrow[] = [];
   for (let row = 0; row < TILE_ROWS; row += 1) {
     for (let column = 0; column < TILE_COLUMNS; column += 1) {
       const id = row * TILE_COLUMNS + column;
-      arrows.push(makeIndividualArrow(id, row, column));
+      const original = makeIndividualArrow(id, row, column);
+      let cells = original.cells.map((cell) => ({ ...cell }));
+      if (mirror) cells = cells.map((cell) => ({ r: cell.r, c: baseWidth - 1 - cell.c }));
+      let width = baseWidth;
+      let height = baseHeight;
+      for (let turn = 0; turn < rotations; turn += 1) {
+        cells = cells.map((cell) => ({ r: cell.c, c: height - 1 - cell.r }));
+        const previousWidth = width;
+        width = height;
+        height = previousWidth;
+      }
+      const last = cells[cells.length - 1];
+      const previous = cells[cells.length - 2];
+      arrows.push({ ...original, cells, direction: directionOf(previous, last) });
     }
   }
-
-  // Rotate and mirror the complete solved layout in a level-based cycle.
-  // Rigid transforms preserve independent paths and their solvable order.
-  const rotations = (safeLevel - 1) % 4;
-  const mirror = Math.floor((safeLevel - 1) / 4) % 2 === 1;
-  const transformed = arrows.map((arrow) => {
-    let cells = arrow.cells.map((cell) => ({ ...cell }));
-    if (mirror) cells = cells.map((cell) => ({ r: cell.r, c: width - 1 - cell.c }));
-    for (let turn = 0; turn < rotations; turn += 1) {
-      cells = cells.map((cell) => ({ r: cell.c, c: height - 1 - cell.r }));
-      const previousWidth = width;
-      width = height;
-      height = previousWidth;
-    }
-    const last = cells[cells.length - 1];
-    const previous = cells[cells.length - 2];
-    return { ...arrow, cells, direction: directionOf(previous, last) };
-  });
-  const puzzle: Puzzle = { size: Math.max(width, height), width, height, arrows: transformed };
+  const width = rotations % 2 === 0 ? baseWidth : baseHeight;
+  const height = rotations % 2 === 0 ? baseHeight : baseWidth;
+  const puzzle: Puzzle = { size: Math.max(width, height), width, height, arrows };
   if (!isPuzzleSolvable(puzzle)) throw new Error("Generated puzzle for level " + safeLevel + " is not solvable");
   return puzzle;
 }
