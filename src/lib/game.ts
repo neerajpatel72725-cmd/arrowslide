@@ -5,7 +5,7 @@ export type Puzzle = { size: number; width: number; height: number; arrows: Arro
 
 const WIDTH = 34;
 const HEIGHT = 78;
-const DARK = "#172033";
+const DARK = "#151515";
 const VECTORS: Record<Direction, readonly [number, number]> = {
   up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1],
 };
