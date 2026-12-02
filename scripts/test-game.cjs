@@ -19,14 +19,14 @@ let totalArrows = 0;
 let levelsWithBlockedMoves = 0;
 for (let level = 1; level <= 1000; level += 1) {
   const puzzle = createPuzzle(level);
-  assert.equal(puzzle.size, 7, `level ${level}: expected 7x7 board`);
-  const expectedCount = level >= 4 ? 6 : level >= 3 ? 5 : 4;
-  assert.equal(puzzle.arrows.length, expectedCount, `level ${level}: unexpected arrow count`);
+  assert.equal(puzzle.width, 24, `level ${level}: expected 24 columns`);
+  assert.equal(puzzle.height, 35, `level ${level}: expected 35 rows`);
+  assert.equal(puzzle.arrows.length, 6, `level ${level}: expected six snake arrows`);
   assert.ok(isPuzzleSolvable(puzzle), `level ${level}: solver found deadlock`);
 
   const occupied = new Set();
   for (const arrow of puzzle.arrows) {
-    assert.ok(arrow.cells.length >= 5, `level ${level}: arrow path too short`);
+    assert.ok(arrow.cells.length >= 115, `level ${level}: arrow path too short`);
     let turns = 0;
     let previousDirection = null;
     for (let i = 0; i < arrow.cells.length; i += 1) {
@@ -46,7 +46,7 @@ for (let level = 1; level <= 1000; level += 1) {
         previousDirection = direction;
       }
     }
-    assert.ok(turns >= 2, `level ${level}: arrow needs at least two turns`);
+    assert.ok(turns >= 4, `level ${level}: arrow needs at least two turns`);
     const prev = arrow.cells[arrow.cells.length - 2];
     const last = arrow.cells[arrow.cells.length - 1];
     const expected = last.r < prev.r ? "up" : last.r > prev.r ? "down" :
@@ -57,7 +57,7 @@ for (let level = 1; level <= 1000; level += 1) {
   const initiallySafe = puzzle.arrows.filter(arrow =>
     isPathClear(arrow, puzzle.arrows.filter(other => other.id !== arrow.id), puzzle.size));
   assert.ok(initiallySafe.length > 0, `level ${level}: no legal first move`);
-  assert.ok(initiallySafe.length < puzzle.arrows.length, `level ${level}: no blocked arrows at start`);
+  assert.equal(initiallySafe.length, puzzle.arrows.length, `level ${level}: each snake lane should have a clear outward exit`);
   if (initiallySafe.length < puzzle.arrows.length) levelsWithBlockedMoves += 1;
 
   const order = findSolvableOrder(puzzle);
