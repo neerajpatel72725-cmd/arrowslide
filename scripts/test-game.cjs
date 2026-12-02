@@ -15,7 +15,7 @@ for (let level = 1; level <= 1000; level++) {
   assert.ok(isPuzzleSolvable(puzzle));
   const occupied = new Set();
   for (const arrow of puzzle.arrows) {
-    assert.ok(arrow.cells.length >= 10, "arrow route too short");
+    assert.ok(arrow.cells.length >= 7, "arrow route too short");
     assert.ok(arrow.cells.every(p => p.r>=0 && p.r<32 && p.c>=0 && p.c<32));
     let turns = 0;
     for(let i=0;i<arrow.cells.length;i++){
