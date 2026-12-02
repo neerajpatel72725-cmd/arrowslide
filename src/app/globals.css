@@ -52,3 +52,13 @@ button:focus-visible { outline:3px solid #7cb7ff; outline-offset:3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+
+/* Long maze-like snake arrows and animated scale movement. */
+.board { overflow:visible; }
+.board g[role="button"] { outline:none; }
+.board .snake-body,.board .snake-scales { vector-effect:non-scaling-stroke; }
+.board .snake-scales { opacity:.72; }
+.board g.snake-moving .snake-scales { animation:snakeScales .22s linear infinite; }
+.board g.snake-moving .snake-body { filter:drop-shadow(0 0 5px #3989ed88); }
+@keyframes snakeScales { from { stroke-dashoffset:0; } to { stroke-dashoffset:-20px; } }
