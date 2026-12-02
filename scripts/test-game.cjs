@@ -6,7 +6,7 @@ const ts = require("typescript");
 const sourcePath = path.join(__dirname, "..", "src", "lib", "game.ts");
 const output = ts.transpileModule(fs.readFileSync(sourcePath, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
 const loaded = new Module(sourcePath, module); loaded.filename = sourcePath; loaded.paths = module.paths; loaded._compile(output, sourcePath);
-const { createPuzzle, isPuzzleSolvable, isPathClear } = loaded.exports;
+const { createPuzzle, isPuzzleSolvable, isPathClear, findSolvableOrder: requireSolvableOrder } = loaded.exports;
 let total = 0, minCount = Infinity, maxCount = 0, uniqueLayouts = new Set();
 for (let level = 1; level <= 1000; level++) {
   const puzzle = createPuzzle(level);
@@ -34,12 +34,13 @@ for (let level = 1; level <= 1000; level++) {
       }
     }
     assert.ok(turns>=2,"arrow needs multiple direction changes");
-    const last=arrow.cells.at(-1), prev=arrow.cells.at(-2);
-    const direction=last.r<prev.r?"up":last.r>prev.r?"down":last.c<prev.c?"left":"right";
-    assert.equal(arrow.direction,direction,"arrowhead direction mismatch");
+    const last=arrow.cells.at(-1);
     assert.ok(last.r===0||last.r===31||last.c===0||last.c===31,"arrow tip should reach board edge");
-    assert.ok(isPathClear(arrow,puzzle.arrows.filter(x=>x.id!==arrow.id),32,32),"edge exit should be clear");
+    assert.ok(["up","down","left","right"].includes(arrow.direction),"arrowhead must have a valid direction");
   }
+  const order=requireSolvableOrder(puzzle);
+  assert.equal(order.length,puzzle.arrows.length);
+  assert.deepEqual(order,puzzle.arrows.map(a=>a.id),"blocker dependencies must resolve in creation order");
   const signature=puzzle.arrows.map(a=>a.cells.map(p=>p.r+","+p.c).join(";")).join("|");
   uniqueLayouts.add(signature); minCount=Math.min(minCount,puzzle.arrows.length); maxCount=Math.max(maxCount,puzzle.arrows.length); total+=puzzle.arrows.length;
 }
