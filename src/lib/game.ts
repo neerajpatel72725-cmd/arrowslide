@@ -34,13 +34,13 @@ function turnsIn(path: Cell[]): number {
   return turns;
 }
 function makeCandidate(id: number, random: () => number, occupied: Set<string>): Arrow | null {
-  for (let attempt = 0; attempt < 180; attempt++) {
+  for (let attempt = 0; attempt < 260; attempt++) {
     const route: Cell[] = [{ r: 2 + Math.floor(random() * (SIZE - 4)), c: 2 + Math.floor(random() * (SIZE - 4)) }];
     if (occupied.has(key(route[0]))) continue;
     const own = new Set<string>([key(route[0])]);
     let previous: Direction | null = null;
-    const targetLength = 9 + Math.floor(random() * 13);
-    for (let step = 0; step < targetLength + 18; step++) {
+    const targetLength = 6 + Math.floor(random() * 5);
+    for (let step = 0; step < targetLength + 12; step++) {
       const current = route[route.length - 1];
       const options = directions.map((dir) => {
         const [dr, dc] = VECTORS[dir];
